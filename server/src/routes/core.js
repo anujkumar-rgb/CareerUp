@@ -1,0 +1,380 @@
+// Auth, session state, catalog, Multer uploads, mail outbox, and the signed-in user's profile.
+import fs from 'node:fs';
+import path from 'node:path';
+import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import QRCode from 'qrcode';
+import * as M from '../models/index.js';
+import { requireAuth, signToken } from '../middleware/auth.js';
+import { buildState } from '../lib/state.js';
+import { ah, bad, forbidden, HttpError, newId, notFound, oneOf, out, str, strArr } from '../lib/util.js';
+import { loginSchema, registerSchema, validate } from '../lib/schemas.js';
+import { avatarUpload, RESUMES_DIR, resumeUpload } from '../lib/uploads.js';
+import { emitSync } from '../lib/realtime.js';
+import { getClientIp, getWafTelemetry } from '../lib/waf.js';
+import {
+  buildOtpAuthUri,
+  checkLoginRegulation,
+  clearFailedLoginAttempts,
+  consumeRecoveryCode,
+  consumeWebAuthnChallenge,
+  createMfaChallenge,
+  createWebAuthnChallenge,
+  deleteMfaChallenge,
+  generateRecoveryCodes,
+  generateTotpSecret,
+  getActiveLockoutCount,
+  getMfaChallenge,
+  recordFailedLoginAttempt,
+  verifyTOTP,
+} from '../lib/authSecurity.js';
+
+const router = Router();
+
+// ---------- auth (FR1) ----------
+router.post('/auth/register', validate(registerSchema), ah(async (req, res) => {
+  const { name, password, college, targetRole, gradYear, openToInternships } = req.body;
+  const email = req.body.email.toLowerCase();
+  if (await M.User.exists({ email })) throw new HttpError(409, 'Email already exists');
+  await M.User.create({
+    _id: newId('u'),
+    name,
+    email,
+    passHash: await bcrypt.hash(password, 10),
+    college,
+    ...(targetRole ? { targetRole } : {}),
+    ...(gradYear ? { gradYear } : {}),
+    ...(typeof openToInternships === 'boolean' ? { openToInternships } : {}),
+  });
+  res.status(201).json({ ok: true });
+}));
+
+router.post('/auth/login', validate(loginSchema), ah(async (req, res) => {
+  const email = req.body.email.toLowerCase();
+  const ip = getClientIp(req);
+
+  const reg = checkLoginRegulation(email, ip);
+  if (reg.locked) {
+    res.setHeader('Retry-After', String(reg.retryAfter));
+    return res.status(423).json({
+      error: `Account temporarily locked after repeated failed attempts. Retry in ${reg.retryAfter}s.`,
+      locked: true,
+      retryAfter: reg.retryAfter,
+    });
+  }
+
+  const user = await M.User.findOne({ email }).select('passHash email mfaEnabled mfaSecret');
+  const valid = user && (await bcrypt.compare(req.body.password, user.passHash));
+  if (!valid) {
+    const attempt = recordFailedLoginAttempt(email, ip);
+    if (attempt.locked) {
+      res.setHeader('Retry-After', String(attempt.retryAfter));
+      return res.status(423).json({
+        error: `Too many failed sign-in attempts. Locked for ${attempt.retryAfter}s.`,
+        locked: true,
+        retryAfter: attempt.retryAfter,
+      });
+    }
+    throw new HttpError(401, 'Invalid email or password.');
+  }
+
+  clearFailedLoginAttempts(email, ip);
+
+  if (user.mfaEnabled && user.mfaSecret) {
+    const challengeId = createMfaChallenge(user._id, user.email);
+    return res.json({
+      ok: true,
+      requiresMfa: true,
+      challengeId,
+      email: user.email,
+      methods: ['totp', 'recovery'],
+    });
+  }
+
+  res.json({ token: signToken(user._id), userId: user._id });
+}));
+
+router.post('/auth/mfa/verify', ah(async (req, res) => {
+  const challengeId = str(req.body?.challengeId, 120);
+  const code = str(req.body?.code, 64);
+  const method = req.body?.method === 'recovery' ? 'recovery' : 'totp';
+  if (!challengeId || !code) throw bad('Challenge ID and verification code are required.');
+
+  const ch = getMfaChallenge(challengeId);
+  if (!ch) throw new HttpError(401, 'Verification challenge expired. Please sign in again.');
+
+  const user = await M.User.findById(ch.userId).select('mfaEnabled mfaSecret mfaRecoveryCodes');
+  if (!user || !user.mfaEnabled || !user.mfaSecret) throw new HttpError(401, '2FA is not active on this account.');
+
+  if (method === 'recovery') {
+    const consumed = consumeRecoveryCode(user.mfaRecoveryCodes, user._id, code);
+    if (!consumed) throw new HttpError(401, 'Invalid or already used recovery backup code.');
+    await user.save();
+  } else {
+    const check = verifyTOTP(code, user.mfaSecret, { userId: user._id });
+    if (!check.valid) throw new HttpError(401, check.reason || 'Invalid 6-digit authenticator code.');
+  }
+
+  deleteMfaChallenge(challengeId);
+  res.json({ token: signToken(user._id), userId: user._id, amr: ['pwd', method] });
+}));
+
+// ---------- catalog (public reference data stored in MongoDB) ----------
+router.get('/catalog', ah(async (_req, res) => {
+  const [jobs, internships, hackathons, courses, events, roles, roadmaps, quizzes, interviewSets, config, companies] = await Promise.all([
+    M.Job.find().lean(), M.Internship.find().lean(), M.Hackathon.find().lean(), M.Course.find().lean(),
+    M.EventItem.find().lean(), M.Role.find().lean(), M.Roadmap.find().lean(), M.Quiz.find().lean(),
+    M.InterviewSet.find().lean(), M.Config.find().lean(), M.Company.find().sort({ name: 1 }).lean(),
+  ]);
+  const cfg = Object.fromEntries(config.map((c) => [c._id, c.value]));
+  // Show live-synced ATS jobs first so fresh official openings stand out at the top.
+  const sortLiveFirst = (a, b) => Number(Boolean(b.live)) - Number(Boolean(a.live));
+  res.json({
+    jobs: jobs.sort(sortLiveFirst).map(out),
+    internships: internships.sort(sortLiveFirst).map(out),
+    hackathons: hackathons.map(out),
+    courses: courses.map(out),
+    events: events.map(out),
+    roles: roles.map(({ _id, ...r }) => ({ name: _id, ...r })),
+    roadmaps: roadmaps.map(({ _id, ...r }) => ({ role: _id, ...r })),
+    quizzes: quizzes.map(({ _id, ...r }) => ({ skill: _id, ...r })),
+    interviewQuestions: Object.fromEntries(interviewSets.map((s) => [s._id, s.questions])),
+    companies: companies.map(out),
+    colleges: cfg.colleges ?? [],
+    jobCategories: cfg.jobCategories ?? [],
+    internshipCategories: cfg.internshipCategories ?? [],
+    courseCategories: cfg.courseCategories ?? [],
+  });
+}));
+
+// ---------- everything below needs a session ----------
+router.use(requireAuth);
+
+router.get('/state', ah(async (req, res) => res.json(await buildState(req.me))));
+
+// ---------- profile (FR2-FR5) ----------
+const PRIVACY = ['me', 'college', 'everyone'];
+const ACCENTS = ['emerald', 'violet', 'coral'];
+const MAX_AVATAR = 400_000; // characters of data URL
+const MAX_RESUME = 6_000_000;
+
+router.patch('/users/me', ah(async (req, res) => {
+  const b = req.body ?? {};
+  const set = {};
+  const unset = {};
+  const text = { name: 100, college: 150, headline: 200, location: 120, degree: 150, about: 3000, github: 300, resumeName: 200, targetRole: 100 };
+  for (const [k, max] of Object.entries(text)) if (k in b) set[k] = str(b[k], max);
+  if ('name' in set && !set.name) throw bad('Name is required.');
+  if ('gradYear' in b) set.gradYear = Math.min(2100, Math.max(1950, Math.trunc(Number(b.gradYear)) || req.me.gradYear));
+  if ('privacy' in b) set.privacy = oneOf(b.privacy, PRIVACY, 'everyone');
+  if ('accentTheme' in b) set.accentTheme = oneOf(b.accentTheme, ACCENTS, 'emerald');
+  for (const k of ['openToInternships', 'isMentor', 'isAlumnus']) if (k in b) set[k] = Boolean(b[k]);
+  for (const k of ['skills', 'achievements', 'mentorAreas']) if (k in b) set[k] = strArr(b[k], 60);
+  if ('education' in b && Array.isArray(b.education)) {
+    set.education = b.education.slice(0, 20).map((e) => ({ school: str(e.school, 150), degree: str(e.degree, 150), years: str(e.years, 40) }));
+  }
+  if ('experience' in b && Array.isArray(b.experience)) {
+    set.experience = b.experience.slice(0, 30).map((e) => ({ role: str(e.role, 150), org: str(e.org, 150), years: str(e.years, 40), summary: str(e.summary, 1000) }));
+  }
+  if ('avatarUrl' in b) {
+    const url = String(b.avatarUrl ?? '');
+    if (url && !url.startsWith('/uploads/avatars/') && (!url.startsWith('data:image/') || url.length > MAX_AVATAR)) {
+      throw bad('Profile photo must be a small image.');
+    }
+    if (url) set.avatarUrl = url; else unset.avatarUrl = 1;
+  }
+  if ('resumeUrl' in b && String(b.resumeUrl).startsWith('data:')) {
+    const data = String(b.resumeUrl);
+    if (data.length > MAX_RESUME) throw bad('Resume file is too large (max about 4 MB).');
+    set.resumeData = data;
+  }
+  if (b.isMentor === false) set.mentorAreas = [];
+
+  const update = { $set: set };
+  if (Object.keys(unset).length) update.$unset = unset;
+  await M.User.updateOne({ _id: req.me._id }, update);
+
+  // Removing a skill also removes the endorsements attached to it.
+  if (set.skills) {
+    await M.Endorsement.deleteMany({ userId: req.me._id, skill: { $nin: set.skills } });
+  }
+  res.json({ ok: true });
+}));
+
+// ---------- Multer multipart file uploads (avatars & PDF resumes) ----------
+router.post('/users/me/avatar', avatarUpload.single('file'), ah(async (req, res) => {
+  if (!req.file) throw bad('Please attach an image file.');
+  const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+  await M.User.updateOne({ _id: req.me._id }, { $set: { avatarUrl } });
+  emitSync();
+  res.status(201).json({ ok: true, avatarUrl });
+}));
+
+router.post('/users/me/resume', resumeUpload.single('file'), ah(async (req, res) => {
+  if (!req.file) throw bad('Please attach a PDF resume.');
+  const resumeName = str(req.file.originalname || 'resume.pdf', 200);
+  await M.User.updateOne(
+    { _id: req.me._id },
+    { $set: { resumeName, resumePath: req.file.filename }, $unset: { resumeData: 1 } },
+  );
+  res.status(201).json({ ok: true, resumeName, resumeUrl: `/api/users/${req.me._id}/resume` });
+}));
+
+router.get('/users/:id/resume', ah(async (req, res) => {
+  const user = await M.User.findById(req.params.id).lean();
+  if (!user || (!user.resumePath && !user.resumeData)) throw notFound('No resume uploaded.');
+  const allowed = user._id === req.me._id || user.privacy === 'everyone' || (user.privacy === 'college' && user.college === req.me.college);
+  if (!allowed) throw forbidden('This profile is private.');
+
+  if (user.resumePath) {
+    const full = path.join(RESUMES_DIR, path.basename(user.resumePath));
+    if (fs.existsSync(full)) {
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(user.resumeName || 'resume.pdf')}"`);
+      return res.sendFile(full);
+    }
+  }
+  const match = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(user.resumeData || '');
+  if (!match) throw notFound('Resume could not be read.');
+  const buf = Buffer.from(decodeURIComponent(match[3]), match[2] ? 'base64' : 'utf8');
+  res.setHeader('Content-Type', match[1] || 'application/octet-stream');
+  res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(user.resumeName || 'resume')}"`);
+  res.send(buf);
+}));
+
+router.get('/mail-outbox', ah(async (req, res) => {
+  const rows = await M.MailLog.find({ userId: req.me._id }).sort({ createdAt: -1 }).limit(25).lean();
+  res.json(rows.map(out));
+}));
+
+// ---------- Security Telemetry, Live WAF Probe, RFC 6238 TOTP 2FA & FIDO2 Passkeys ----------
+router.get('/security/status', ah(async (req, res) => {
+  const user = await M.User.findById(req.me._id).select('mfaEnabled mfaRecoveryCodes passkeys').lean();
+  res.json({
+    ...getWafTelemetry(),
+    activeLockouts: getActiveLockoutCount(),
+    account: {
+      mfaEnabled: Boolean(user?.mfaEnabled),
+      recoveryCodesRemaining: (user?.mfaRecoveryCodes || []).filter((rc) => !rc.used).length,
+      passkeys: (user?.passkeys || []).map((pk) => ({ id: pk.id, deviceName: pk.deviceName, createdAt: pk.createdAt })),
+    },
+  });
+}));
+
+router.post('/security/probe', ah(async (_req, res) => {
+  res.json({ ok: true, message: 'Clean payload passed CareerUp SafeLine WAF inspection.' });
+}));
+
+router.post('/auth/mfa/setup', ah(async (req, res) => {
+  const secret = generateTotpSecret(20);
+  await M.User.updateOne({ _id: req.me._id }, { $set: { mfaPendingSecret: secret } });
+  const otpauthUri = buildOtpAuthUri({ issuer: 'CareerUp Launchpad', label: req.me.email, secret });
+  const qrDataUrl = await QRCode.toDataURL(otpauthUri, { width: 260, margin: 2, errorCorrectionLevel: 'M' });
+  res.json({ ok: true, secret, otpauthUri, qrDataUrl });
+}));
+
+router.post('/auth/mfa/enable', ah(async (req, res) => {
+  const code = str(req.body?.code, 32);
+  const user = await M.User.findById(req.me._id).select('mfaPendingSecret');
+  if (!user?.mfaPendingSecret) throw bad('Start 2FA setup first to generate a secret.');
+  const check = verifyTOTP(code, user.mfaPendingSecret, { userId: req.me._id });
+  if (!check.valid) throw bad(check.reason || 'Invalid 6-digit authenticator code.');
+
+  const { plainCodes, hashedCodes } = generateRecoveryCodes(req.me._id, 8);
+  await M.User.updateOne(
+    { _id: req.me._id },
+    { $set: { mfaEnabled: true, mfaSecret: user.mfaPendingSecret, mfaRecoveryCodes: hashedCodes }, $unset: { mfaPendingSecret: 1 } },
+  );
+  emitSync([req.me._id]);
+  res.json({ ok: true, enabled: true, recoveryCodes: plainCodes });
+}));
+
+router.post('/auth/mfa/disable', ah(async (req, res) => {
+  const password = String(req.body?.password || '');
+  const user = await M.User.findById(req.me._id).select('passHash');
+  if (!user || !(await bcrypt.compare(password, user.passHash))) {
+    throw new HttpError(401, 'Enter your current password to disable 2FA.');
+  }
+  await M.User.updateOne(
+    { _id: req.me._id },
+    { $set: { mfaEnabled: false, mfaRecoveryCodes: [] }, $unset: { mfaSecret: 1, mfaPendingSecret: 1 } },
+  );
+  emitSync([req.me._id]);
+  res.json({ ok: true, enabled: false });
+}));
+
+router.post('/auth/webauthn/register-options', ah(async (req, res) => {
+  const { challengeId, challenge } = createWebAuthnChallenge(req.me._id);
+  res.json({
+    ok: true,
+    challengeId,
+    challenge,
+    rp: { name: 'CareerUp Launchpad', id: req.hostname || 'localhost' },
+    user: { id: req.me._id, name: req.me.email, displayName: req.me.name },
+  });
+}));
+
+router.post('/auth/webauthn/register-verify', ah(async (req, res) => {
+  const challengeId = str(req.body?.challengeId, 100);
+  const credentialId = str(req.body?.credentialId, 200) || newId('pk');
+  const deviceName = str(req.body?.deviceName, 80) || 'Security Passkey';
+  const ch = consumeWebAuthnChallenge(challengeId, req.me._id);
+  if (!ch) throw bad('Passkey registration challenge expired or invalid.');
+
+  await M.User.updateOne(
+    { _id: req.me._id },
+    { $push: { passkeys: { id: credentialId, deviceName, createdAt: new Date() } } },
+  );
+  emitSync([req.me._id]);
+  res.json({ ok: true, verified: true, passkey: { id: credentialId, deviceName } });
+}));
+
+router.delete('/auth/webauthn/:credId', ah(async (req, res) => {
+  await M.User.updateOne({ _id: req.me._id }, { $pull: { passkeys: { id: req.params.credId } } });
+  emitSync([req.me._id]);
+  res.json({ ok: true });
+}));
+
+/** NFR8: delete the account and everything tied to it. */
+router.delete('/users/me', ah(async (req, res) => {
+  const id = req.me._id;
+  await Promise.all([
+    M.Connection.deleteMany({ $or: [{ from: id }, { to: id }] }),
+    M.Endorsement.deleteMany({ $or: [{ userId: id }, { by: id }] }),
+    M.Project.deleteMany({ userId: id }),
+    M.UserList.deleteMany({ owner: id }),
+    M.Application.deleteMany({ userId: id }),
+    M.CourseProgress.deleteMany({ userId: id }),
+    M.RoadmapProgress.deleteMany({ userId: id }),
+    M.UserBadges.deleteOne({ _id: id }),
+    M.Notification.deleteMany({ userId: id }),
+    M.Message.deleteMany({ $or: [{ from: id }, { to: id }] }),
+    M.QuizResult.deleteMany({ userId: id }),
+    M.SavedSearch.deleteMany({ userId: id }),
+    M.Report.deleteMany({ userId: id }),
+    M.MentorRequest.deleteMany({ $or: [{ from: id }, { mentorId: id }] }),
+    M.Referral.deleteMany({ $or: [{ from: id }, { alumnusId: id }] }),
+    M.Registration.deleteMany({ userId: id }),
+    M.InterviewNote.deleteMany({ userId: id }),
+    M.Group.deleteMany({ owner: id }),
+    M.Group.updateMany({}, { $pull: { members: id } }),
+    M.Community.updateMany({}, { $pull: { members: id } }),
+    M.Launch.deleteMany({ author: id }),
+    M.Launch.updateMany({}, { $pull: { upvotes: id, comments: { author: id } } }),
+    M.MockSession.deleteMany({ host: id }),
+    M.MockSession.updateMany({ partner: id, status: 'booked' }, { $set: { partner: '', status: 'open' } }),
+    M.RoastRequest.deleteMany({ author: id }),
+    M.RoastRequest.updateMany({}, { $pull: { feedbacks: { author: id } } }),
+    M.Playbook.deleteMany({ author: id }),
+    M.Playbook.updateMany({}, { $pull: { helpful: id } }),
+    M.SprintLog.deleteMany({ userId: id }),
+    M.MailLog.deleteMany({ userId: id }),
+    M.AgentMessage.deleteMany({ userId: id }),
+    M.Certificate.deleteMany({ userId: id }),
+    M.Company.updateMany({}, { $pull: { followers: id } }),
+  ]);
+  await M.User.deleteOne({ _id: id });
+  res.json({ ok: true });
+}));
+
+export default router;

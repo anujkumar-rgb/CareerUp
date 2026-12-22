@@ -1,0 +1,151 @@
+// Route table. Every screen except login sits inside the shared AppShell (top bar + sidebar).
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { StoreProvider, useStore } from '@/store';
+import { ToastProvider, useToast } from '@/components/ui/toaster';
+import { AppShell } from '@/components/layout/AppShell';
+import { Skeleton } from '@/components/ui/skeleton';
+import Auth from '@/pages/Auth';
+import Signup from '@/pages/Signup';
+import Landing from '@/pages/Landing';
+import Home from '@/pages/Home';
+import { Jobs, Internships } from '@/pages/Jobs';
+import JobDetails from '@/pages/JobDetails';
+import { Companies, CompanyDetails } from '@/pages/Companies';
+
+const Hackathons = lazy(() => import('@/pages/Hackathons'));
+const Launchpad = lazy(() => import('@/pages/Launchpad'));
+const Agent = lazy(() => import('@/pages/Agent'));
+const Certificates = lazy(() => import('@/pages/Certificates'));
+const VerifyCertificate = lazy(() => import('@/pages/VerifyCertificate'));
+const Security = lazy(() => import('@/pages/Security'));
+const Arena = lazy(() => import('@/pages/Arena'));
+const Playbooks = lazy(() => import('@/pages/Playbooks'));
+const Learning = lazy(() => import('@/pages/Learning'));
+const Communities = lazy(() => import('@/pages/Communities'));
+const Events = lazy(() => import('@/pages/Events'));
+const Messages = lazy(() => import('@/pages/Messages'));
+const Notifications = lazy(() => import('@/pages/Notifications'));
+const Search = lazy(() => import('@/pages/Search'));
+const Premium = lazy(() => import('@/pages/Premium'));
+const Network = lazy(() => import('@/pages/Network'));
+const Lists = lazy(() => import('@/pages/Lists'));
+const Profile = lazy(() => import('@/pages/Profile'));
+const SkillGap = lazy(() => import('@/pages/SkillGap'));
+const Roadmap = lazy(() => import('@/pages/Roadmap'));
+const Tracker = lazy(() => import('@/pages/Tracker'));
+const Resume = lazy(() => import('@/pages/Resume'));
+const Quizzes = lazy(() => import('@/pages/Quizzes'));
+const Mentors = lazy(() => import('@/pages/Mentors'));
+const TeamFinder = lazy(() => import('@/pages/TeamFinder'));
+const Campus = lazy(() => import('@/pages/Campus'));
+const Explorer = lazy(() => import('@/pages/Explorer'));
+const Interview = lazy(() => import('@/pages/Interview'));
+const Calendar = lazy(() => import('@/pages/Calendar'));
+const Referrals = lazy(() => import('@/pages/Referrals'));
+const Settings = lazy(() => import('@/pages/Settings'));
+const NotFound = lazy(() => import('@/pages/NotFound'));
+
+function RequireAuth() {
+  const { me, loading } = useStore();
+  if (loading) return <div className="p-6"><Loading /></div>;
+  return me ? <AppShell /> : <Navigate to="/login" replace />;
+}
+
+/** Shows the public Landing Home page to guests and the Command Center to signed-in builders. */
+function HomeRoute() {
+  const { me, loading } = useStore();
+  if (loading) return <div className="p-6"><Loading /></div>;
+  return me ? <AppShell /> : <Landing />;
+}
+
+/** Shows a toast when a background API call fails (the store then rolls the screen back). */
+function ApiErrorToasts() {
+  const toast = useToast();
+  useEffect(() => {
+    const onError = (e: Event) => toast((e as CustomEvent<string>).detail, 'error');
+    window.addEventListener('careerup:error', onError);
+    return () => window.removeEventListener('careerup:error', onError);
+  }, [toast]);
+  return null;
+}
+
+function Loading() {
+  return (
+    <div className="flex flex-col gap-3" aria-busy="true">
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-24 w-full" />
+      <Skeleton className="h-24 w-full" />
+    </div>
+  );
+}
+
+function MyProfileRedirect() {
+  const { me } = useStore();
+  return <Navigate to={`/profile/${me?.id}`} replace />;
+}
+
+export default function App() {
+  return (
+    <StoreProvider>
+      <ToastProvider>
+        <ApiErrorToasts />
+        <BrowserRouter>
+          <Suspense fallback={<div className="p-6"><Loading /></div>}>
+            <Routes>
+              <Route path="/welcome" element={<Landing />} />
+              <Route path="/home" element={<Landing />} />
+              <Route path="/verify/:id" element={<VerifyCertificate />} />
+              <Route path="/login" element={<Auth />} />
+              <Route path="/signup" element={<Signup />} />
+              <Route path="/register" element={<Navigate to="/signup" replace />} />
+              <Route path="/" element={<HomeRoute />}>
+                <Route index element={<Home />} />
+              </Route>
+              <Route element={<RequireAuth />}>
+                <Route path="agent" element={<Agent />} />
+                <Route path="certificates" element={<Certificates />} />
+                <Route path="security" element={<Security />} />
+                <Route path="launchpad" element={<Launchpad />} />
+                <Route path="arena" element={<Arena />} />
+                <Route path="playbooks" element={<Playbooks />} />
+                <Route path="companies" element={<Companies />} />
+                <Route path="companies/:id" element={<CompanyDetails />} />
+                <Route path="jobs" element={<Jobs />} />
+                <Route path="jobs/:id" element={<JobDetails type="job" />} />
+                <Route path="internships" element={<Internships />} />
+                <Route path="internships/:id" element={<JobDetails type="internship" />} />
+                <Route path="hackathons" element={<Hackathons />} />
+                <Route path="learning" element={<Learning />} />
+                <Route path="communities" element={<Communities />} />
+                <Route path="events" element={<Events />} />
+                <Route path="messages" element={<Messages />} />
+                <Route path="notifications" element={<Notifications />} />
+                <Route path="search" element={<Search />} />
+                <Route path="premium" element={<Premium />} />
+                <Route path="network" element={<Network />} />
+                <Route path="lists" element={<Lists />} />
+                <Route path="profile" element={<MyProfileRedirect />} />
+                <Route path="profile/:id" element={<Profile />} />
+                <Route path="skill-gap" element={<SkillGap />} />
+                <Route path="roadmap" element={<Roadmap />} />
+                <Route path="tracker" element={<Tracker />} />
+                <Route path="resume" element={<Resume />} />
+                <Route path="quizzes" element={<Quizzes />} />
+                <Route path="mentors" element={<Mentors />} />
+                <Route path="team-finder" element={<TeamFinder />} />
+                <Route path="campus" element={<Campus />} />
+                <Route path="explorer" element={<Explorer />} />
+                <Route path="interview" element={<Interview />} />
+                <Route path="calendar" element={<Calendar />} />
+                <Route path="referrals" element={<Referrals />} />
+                <Route path="settings" element={<Settings />} />
+                <Route path="*" element={<NotFound />} />
+              </Route>
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </ToastProvider>
+    </StoreProvider>
+  );
+}

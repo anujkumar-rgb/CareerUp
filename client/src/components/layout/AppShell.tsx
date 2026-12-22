@@ -1,0 +1,270 @@
+// CareerUp AppShell: distinctive Emerald Launch brand bar, live Streak & XP pill, accent switcher, and Launchpad-first sidebar.
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
+import { Bell, Bot, Flame, LogOut, Menu, Moon, Rocket, Search, Sparkles, Sun, UserPlus, User as UserIcon, Wifi, Zap } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { UserAvatar } from '@/components/common';
+import AgentChat from '@/components/AgentChat';
+import { careerLevel } from '@/lib/rules';
+import { useStore } from '@/store';
+import type { AccentTheme } from '@/data/types';
+import { LAUNCHPAD_NAV, PRIMARY_NAV, GROWTH_NAV } from './nav';
+
+const ACCENT_SWATCHES: { key: AccentTheme; label: string; color: string }[] = [
+  { key: 'emerald', label: 'Emerald Launch', color: 'bg-emerald-500' },
+  { key: 'violet', label: 'Violet Studio', color: 'bg-violet-500' },
+  { key: 'coral', label: 'Coral Spark', color: 'bg-orange-500' },
+];
+
+function Logo() {
+  return (
+    <Link to="/" className="flex items-center gap-2.5 font-bold tracking-tight" aria-label="CareerUp home">
+      <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+        <Rocket className="size-4" />
+      </span>
+      <span className="flex flex-col leading-none">
+        <span className="text-base font-extrabold">CareerUp</span>
+        <span className="text-[10px] font-semibold tracking-wider text-primary uppercase">Launchpad</span>
+      </span>
+    </Link>
+  );
+}
+
+function NavItems({ onNavigate }: { onNavigate?: () => void }) {
+  const { me, state, userPoints } = useStore();
+  const points = me ? userPoints(me.id) : 0;
+  const lvl = careerLevel(points);
+  const item = (n: { to: string; label: string; icon: React.ElementType }) => (
+    <NavLink
+      key={n.to}
+      to={n.to}
+      end={n.to === '/'}
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        cn(
+          'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
+          isActive && 'bg-accent font-semibold text-accent-foreground',
+        )
+      }
+    >
+      <n.icon className="size-4 shrink-0" />
+      <span className="truncate">{n.label}</span>
+    </NavLink>
+  );
+  return (
+    <nav className="flex flex-col gap-1" aria-label="Main">
+      <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-primary uppercase">Launchpad</p>
+      {LAUNCHPAD_NAV.map(item)}
+      <Separator className="my-2" />
+      <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Explore</p>
+      {PRIMARY_NAV.map(item)}
+      <Separator className="my-2" />
+      <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Career Studio</p>
+      {GROWTH_NAV.filter((n) => n.to !== '/premium').map(item)}
+      <Separator className="my-2" />
+      <NavLink
+        to="/launchpad"
+        onClick={onNavigate}
+        className="flex flex-col gap-2 rounded-xl border border-primary/25 bg-secondary p-3 text-sm transition hover:border-primary/50"
+      >
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 font-semibold text-secondary-foreground"><Zap className="size-4 text-warning" /> Level {lvl.level}</span>
+          <span className="text-xs font-medium text-muted-foreground">{points} XP</span>
+        </div>
+        <p className="text-xs font-medium text-primary">{lvl.title}</p>
+        <Progress value={lvl.progress} className="h-1.5" aria-label="Builder level progress" />
+        <span className="text-[11px] text-muted-foreground">Ship a build (+12 XP) â†’</span>
+      </NavLink>
+      <span className="sr-only">{state.theme}</span>
+    </nav>
+  );
+}
+
+function TopBar({ onMenu }: { onMenu: () => void }) {
+  const { me, logout, unreadCount, pendingIncoming, toggleTheme, state, accent, setAccentTheme, userPoints, userStreak, socketConnected, onlineUserIds } = useStore();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [q, setQ] = useState('');
+  const points = me ? userPoints(me.id) : 0;
+  const streak = me ? userStreak(me.id) : 0;
+
+  useEffect(() => {
+    if (!location.pathname.startsWith('/search')) return;
+    const params = new URLSearchParams(location.search);
+    setQ(params.get('q') ?? '');
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    const trimmed = q.trim();
+    if (!trimmed) return;
+    const t = setTimeout(() => navigate(`/search?q=${encodeURIComponent(trimmed)}`), 300);
+    return () => clearTimeout(t);
+  }, [q, navigate]);
+
+  return (
+    <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b bg-card/95 px-4 backdrop-blur">
+      <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Open menu">
+        <Menu />
+      </Button>
+      <div className="hidden w-52 sm:block"><Logo /></div>
+      <form
+        role="search"
+        className="relative mx-auto w-full max-w-lg"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}`);
+        }}
+      >
+        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search ships, playbooks, jobs, internships, peopleâ€¦"
+          className="rounded-full bg-muted pl-9"
+          aria-label="Global search"
+        />
+      </form>
+      <div className="flex items-center gap-1.5">
+        {me && (
+          <Link
+            to="/messages"
+            className="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-600 transition hover:bg-emerald-500/20 dark:text-emerald-300 2xl:flex"
+            title="Socket.IO real-time status"
+          >
+            <Wifi className="size-3" /> {socketConnected ? `${onlineUserIds.length} live` : 'sync'}
+          </Link>
+        )}
+        {me && (
+          <Link
+            to="/campus"
+            className="hidden items-center gap-2 rounded-full border border-primary/25 bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground transition hover:border-primary/60 xl:flex"
+            title="Daily sprint streak & CareerUp builder XP"
+          >
+            <span className="inline-flex items-center gap-1 text-warning"><Flame className="size-3.5" /> {streak}d</span>
+            <span className="h-3 w-px bg-border" aria-hidden />
+            <span className="inline-flex items-center gap-1 text-primary"><Zap className="size-3.5" /> {points} XP</span>
+          </Link>
+        )}
+        <div className="hidden items-center gap-1 rounded-full border bg-muted/60 px-2 py-1 md:flex" role="group" aria-label="Brand accent theme">
+          {ACCENT_SWATCHES.map((sw) => (
+            <button
+              key={sw.key}
+              type="button"
+              onClick={() => setAccentTheme(sw.key)}
+              title={sw.label}
+              aria-label={`Switch theme to ${sw.label}`}
+              aria-pressed={accent === sw.key}
+              className={cn(
+                'size-3.5 rounded-full transition-transform',
+                sw.color,
+                accent === sw.key ? 'scale-110 ring-2 ring-foreground ring-offset-1 ring-offset-background' : 'opacity-65 hover:opacity-100',
+              )}
+            />
+          ))}
+        </div>
+        <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
+          {state.theme === 'dark' ? <Sun /> : <Moon />}
+        </Button>
+        <Button variant="ghost" size="icon" className="relative" asChild aria-label={`Network, ${pendingIncoming.length} pending requests`}>
+          <Link to="/network">
+            <UserPlus />
+            {pendingIncoming.length > 0 && (
+              <Badge className="absolute -top-1 -right-1 h-5 min-w-5 justify-center px-1" data-testid="network-badge">{pendingIncoming.length}</Badge>
+            )}
+          </Link>
+        </Button>
+        <Button variant="ghost" size="icon" className="relative" asChild aria-label={`Notifications, ${unreadCount} unread`}>
+          <Link to="/notifications">
+            <Bell />
+            {unreadCount > 0 && <span className="absolute top-2 right-2 size-2 rounded-full bg-destructive" />}
+          </Link>
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" aria-label="Profile menu">
+              <UserAvatar user={me ?? undefined} />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>{me?.name}</DropdownMenuLabel>
+            <DropdownMenuItem onSelect={() => navigate(`/profile/${me?.id}`)}><UserIcon /> My profile</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate('/launchpad')}><Rocket /> Ship a build</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate('/welcome')}>Public Home page</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate('/signup')}>Sign up page</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate('/settings')}>Settings & Privacy</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => { logout(); navigate('/'); }}><LogOut /> Logout</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
+  );
+}
+
+export function AppShell() {
+  const [open, setOpen] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return (
+    <div className="min-h-screen bg-background">
+      <TopBar onMenu={() => setOpen(true)} />
+      <div className="mx-auto flex max-w-[1520px]">
+        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r bg-sidebar p-3 lg:block">
+          <NavItems />
+        </aside>
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetContent side="left" className="overflow-y-auto">
+            <SheetHeader>
+              <SheetTitle><Logo /></SheetTitle>
+              <SheetDescription className="sr-only">Site navigation</SheetDescription>
+            </SheetHeader>
+            <div className="p-3 pt-0"><NavItems onNavigate={() => setOpen(false)} /></div>
+          </SheetContent>
+        </Sheet>
+        <main className="min-w-0 flex-1 p-4 md:p-6">
+          <motion.div
+            key={pathname}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="mx-auto flex max-w-6xl flex-col gap-6"
+          >
+            <Outlet />
+          </motion.div>
+        </main>
+      </div>
+
+      {/* Floating CareerPilot Student Agent Launcher (available on every authenticated page) */}
+      {pathname !== '/agent' && (
+        <>
+          <Button
+            size="lg"
+            onClick={() => setAgentOpen(true)}
+            className="fixed right-5 bottom-5 z-40 rounded-full shadow-lg"
+            aria-label="Open CareerPilot AI Agent"
+          >
+            <Bot className="size-4" /> Ask CareerPilot <Sparkles className="size-3.5" />
+          </Button>
+          <Sheet open={agentOpen} onOpenChange={setAgentOpen}>
+            <SheetContent side="right" className="flex w-full flex-col p-0 sm:max-w-lg">
+              <SheetHeader className="sr-only">
+                <SheetTitle>CareerPilot AI Student Agent</SheetTitle>
+                <SheetDescription>Interactive career copilot connected to your MongoDB profile and opportunities.</SheetDescription>
+              </SheetHeader>
+              <AgentChat compact onNavigate={() => setAgentOpen(false)} />
+            </SheetContent>
+          </Sheet>
+        </>
+      )}
+    </div>
+  );
+}

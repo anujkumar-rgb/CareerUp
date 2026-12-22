@@ -1,0 +1,100 @@
+import http from 'node:http';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
+import mongoose from 'mongoose';
+import { config } from './config.js';
+import { ensureSeeded } from './seed.js';
+import { AVATARS_DIR } from './lib/uploads.js';
+import { closeRealtime, getOnlineUserIds, initRealtime } from './lib/realtime.js';
+import { careerUpWafMiddleware } from './lib/waf.js';
+import coreRoutes from './routes/core.js';
+import networkRoutes from './routes/network.js';
+import careerRoutes from './routes/career.js';
+import launchpadRoutes, { publicCertificateRoutes } from './routes/launchpad.js';
+
+const app = express();
+app.disable('x-powered-by');
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+app.use(cors({ origin: config.clientOrigins, credentials: true }));
+app.use(express.json({
+  limit: '8mb',
+  verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); },
+}));
+app.use(careerUpWafMiddleware);
+
+// Rate limiting (protects auth brute-force & API abuse)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.AUTH_RATE_LIMIT) || 120,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many authentication attempts. Please try again shortly.' },
+});
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.API_RATE_LIMIT) || 2000,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many requests. Slow down a bit.' },
+});
+
+app.use('/uploads/avatars', express.static(AVATARS_DIR));
+app.get('/api/health', (_req, res) => res.json({
+  ok: true,
+  db: mongoose.connection.readyState === 1,
+  realtime: true,
+  onlineUsers: getOnlineUserIds().length,
+  tools: ['socket.io', 'zod', 'helmet', 'express-rate-limit', 'multer', 'nodemailer', 'safeline-waf', 'jose', 'xss', 'totp-2fa', 'webauthn'],
+}));
+app.use('/api/auth', authLimiter);
+app.use('/api', apiLimiter);
+app.use('/api', publicCertificateRoutes);
+app.use('/api', coreRoutes);
+app.use('/api', networkRoutes);
+app.use('/api', careerRoutes);
+app.use('/api', launchpadRoutes);
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
+
+// Serve the built React app (client/dist) when it exists, so one process runs the whole site.
+const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+if (fs.existsSync(path.join(dist, 'index.html'))) {
+  app.use(express.static(dist));
+  app.get(/^(?!\/api\/|\/uploads\/|\/socket\.io\/).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+}
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, _req, res, _next) => {
+  if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'File exceeds the 5 MB limit.' });
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That file is too large.' });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON.' });
+  if (err.code === 11000) return res.status(409).json({ error: 'That record already exists.' });
+  if (err.name === 'ValidationError' || err.name === 'CastError') return res.status(400).json({ error: err.message });
+  const status = err.status || 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: status >= 500 ? 'Something went wrong. Please try again.' : err.message });
+});
+
+export async function start() {
+  await mongoose.connect(config.mongoUri);
+  console.log(`MongoDB connected: ${config.mongoUri.replace(/\/\/[^@]*@/, '//***@')}`);
+  if (config.seedOnStart) await ensureSeeded();
+  const httpServer = http.createServer(app);
+  initRealtime(httpServer, config.clientOrigins);
+  await new Promise((resolve) => httpServer.listen(config.port, resolve));
+  console.log(`CareerUp API + Socket.IO running on http://localhost:${config.port}`);
+  return { httpServer, close: () => { closeRealtime(); httpServer.close(); } };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  start().catch((err) => {
+    console.error('Failed to start:', err.message);
+    process.exit(1);
+  });
+}
+
+export default app;
