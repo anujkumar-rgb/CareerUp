@@ -51,6 +51,8 @@ try {
     assert.equal(c.jobs.length, 32);
     assert.equal(c.internships.length, 22);
     assert.equal(c.companies.length, 40);
+    assert.equal(c.courses.length, 24);
+    assert.ok(c.courses.every((cr) => cr.videoId && cr.summary && cr.lessons?.length >= 3 && cr.codeExample));
     assert.equal(c.roadmaps.length, 9);
     assert.equal(c.quizzes.length, 9);
     assert.ok(c.colleges.includes('IIT Bombay'));
@@ -559,6 +561,41 @@ try {
     const secStatus = await ok('GET', '/security/status', undefined, anuj);
     assert.ok(secStatus.stats.totalBlockedWaf >= 7);
     assert.ok(secStatus.poweredByRepos.length >= 7);
+  });
+
+  await test('google OAuth 2.0 config, token verification guard, account linking & signup', async () => {
+    const gCfg = await ok('GET', '/auth/google/config');
+    assert.equal(typeof gCfg.configured, 'boolean');
+    assert.equal(gCfg.demoFallbackEnabled, true);
+
+    // Live /auth/google cleanly returns 503 when GOOGLE_CLIENT_ID is unset (never accepts unsigned tokens)
+    await rejects(503, 'POST', '/auth/google', { credential: 'forged.jwt.token.value.for.testing.only' });
+
+    // Local dev Google sign-in creates a brand-new MongoDB student account & never leaks googleId
+    const gNew = await ok('POST', '/auth/google/demo', {
+      email: 'google.student@gmail.com',
+      name: 'Google Student',
+      college: 'IIT Bombay',
+      targetRole: 'Backend Developer',
+    });
+    assert.equal(gNew.ok, true);
+    assert.equal(gNew.isNewUser, true);
+    assert.ok(gNew.token);
+    const gs = await ok('GET', '/state', undefined, gNew.token);
+    const gMe = gs.users.find((u) => u.id === gs.sessionUserId);
+    assert.equal(gMe.name, 'Google Student');
+    assert.equal(gMe.authProvider, 'google');
+    assert.ok(!('googleId' in gMe));
+
+    // Existing account linking preserves userId & upgrades authProvider to 'both'
+    const gLink = await ok('POST', '/auth/google/demo', { email: 'anuj@careerup.dev', name: 'Anuj Jha' });
+    assert.equal(gLink.userId, 'u-anuj');
+    assert.equal(gLink.isNewUser, false);
+    const as = await ok('GET', '/state', undefined, gLink.token);
+    assert.equal(as.users.find((u) => u.id === 'u-anuj').authProvider, 'both');
+
+    // Clean up test Google account
+    await ok('DELETE', '/users/me', undefined, gNew.token);
   });
 
   await test('delete account removes the user and their data', async () => {

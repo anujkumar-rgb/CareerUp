@@ -1,14 +1,17 @@
 // Auth, session state, catalog, Multer uploads, mail outbox, and the signed-in user's profile.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import { OAuth2Client } from 'google-auth-library';
 import QRCode from 'qrcode';
 import * as M from '../models/index.js';
+import { config } from '../config.js';
 import { requireAuth, signToken } from '../middleware/auth.js';
 import { buildState } from '../lib/state.js';
 import { ah, bad, forbidden, HttpError, newId, notFound, oneOf, out, str, strArr } from '../lib/util.js';
-import { loginSchema, registerSchema, validate } from '../lib/schemas.js';
+import { googleAuthSchema, googleDemoAuthSchema, loginSchema, registerSchema, validate } from '../lib/schemas.js';
 import { avatarUpload, RESUMES_DIR, resumeUpload } from '../lib/uploads.js';
 import { emitSync } from '../lib/realtime.js';
 import { getClientIp, getWafTelemetry } from '../lib/waf.js';
@@ -117,6 +120,123 @@ router.post('/auth/mfa/verify', ah(async (req, res) => {
 
   deleteMfaChallenge(challengeId);
   res.json({ token: signToken(user._id), userId: user._id, amr: ['pwd', method] });
+}));
+
+// ---------- Google OAuth 2.0 Authentication (google-auth-library) ----------
+function getGoogleClientId() {
+  const cid = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+  if (!cid || /^(your[-_]?|change[-_]?me|placeholder)/i.test(cid)) return '';
+  return cid;
+}
+
+async function completeGoogleSignIn(req, res, { sub, email, name, picture, college, targetRole, gradYear }) {
+  const normalizedEmail = String(email).toLowerCase().trim();
+  const ip = getClientIp(req);
+  clearFailedLoginAttempts(normalizedEmail, ip);
+
+  let user = await M.User.findOne({ $or: [{ googleId: sub }, { email: normalizedEmail }] });
+  let isNewUser = false;
+
+  if (user) {
+    const patch = {};
+    if (!user.googleId) patch.googleId = sub;
+    if (user.authProvider === 'local') patch.authProvider = 'both';
+    if (!user.avatarUrl && picture) patch.avatarUrl = picture;
+    if (Object.keys(patch).length > 0) {
+      await M.User.updateOne({ _id: user._id }, { $set: patch });
+      Object.assign(user, patch);
+    }
+  } else {
+    isNewUser = true;
+    const randomPass = crypto.randomBytes(24).toString('hex');
+    user = await M.User.create({
+      _id: newId('u'),
+      name: str(name, 100) || normalizedEmail.split('@')[0],
+      email: normalizedEmail,
+      passHash: await bcrypt.hash(randomPass, 10),
+      googleId: sub,
+      authProvider: 'google',
+      avatarUrl: picture || undefined,
+      college: str(college, 150) || 'SRTCE, Maharashtra',
+      headline: 'Student Builder Â· Signed in with Google',
+      targetRole: str(targetRole, 100) || 'Full Stack Intern',
+      gradYear: gradYear || new Date().getFullYear() + 1,
+      openToInternships: true,
+    });
+  }
+
+  if (user.mfaEnabled && user.mfaSecret) {
+    const challengeId = createMfaChallenge(user._id, user.email);
+    return res.json({
+      ok: true,
+      requiresMfa: true,
+      challengeId,
+      email: user.email,
+      methods: ['totp', 'recovery'],
+      provider: 'google',
+    });
+  }
+
+  return res.json({
+    ok: true,
+    token: signToken(user._id),
+    userId: user._id,
+    isNewUser,
+    provider: 'google',
+  });
+}
+
+router.get('/auth/google/config', (_req, res) => {
+  const clientId = getGoogleClientId();
+  res.json({
+    configured: Boolean(clientId),
+    clientId,
+    demoFallbackEnabled: !config.isProd && !clientId,
+  });
+});
+
+router.post('/auth/google', validate(googleAuthSchema), ah(async (req, res) => {
+  const clientId = getGoogleClientId();
+  if (!clientId) {
+    throw new HttpError(503, 'Google OAuth is not configured on the server yet. Set GOOGLE_CLIENT_ID in server/.env.');
+  }
+  let payload;
+  try {
+    const client = new OAuth2Client(clientId);
+    const ticket = await client.verifyIdToken({ idToken: req.body.credential, audience: clientId });
+    payload = ticket.getPayload();
+  } catch {
+    throw new HttpError(401, 'Invalid or expired Google ID token.');
+  }
+  if (!payload?.sub || !payload?.email || payload.email_verified === false) {
+    throw new HttpError(401, 'Google account email must be verified.');
+  }
+  return completeGoogleSignIn(req, res, {
+    sub: payload.sub,
+    email: payload.email,
+    name: payload.name || payload.email.split('@')[0],
+    picture: payload.picture || '',
+    college: req.body.college,
+    targetRole: req.body.targetRole,
+    gradYear: req.body.gradYear,
+  });
+}));
+
+router.post('/auth/google/demo', validate(googleDemoAuthSchema), ah(async (req, res) => {
+  if (config.isProd || getGoogleClientId()) {
+    throw forbidden('Local Google sandbox sign-in is disabled when live GOOGLE_CLIENT_ID is configured.');
+  }
+  const email = req.body.email.toLowerCase();
+  const sub = `google-dev-${crypto.createHash('sha256').update(email).digest('hex').slice(0, 16)}`;
+  return completeGoogleSignIn(req, res, {
+    sub,
+    email,
+    name: req.body.name,
+    picture: req.body.picture || '',
+    college: req.body.college,
+    targetRole: req.body.targetRole,
+    gradYear: req.body.gradYear,
+  });
 }));
 
 // ---------- catalog (public reference data stored in MongoDB) ----------

@@ -293,6 +293,54 @@ function useStoreValue() {
       return fail(errorMessage(e));
     }
   };
+
+  type GoogleLoginOutcome =
+    | { ok: true; requiresMfa?: false; isNewUser?: boolean }
+    | { ok: true; requiresMfa: true; challengeId: string; email: string }
+    | { ok: false; error: string };
+
+  const loginWithGoogle = async (
+    credential: string,
+    extra?: { college?: string; targetRole?: string; gradYear?: number },
+  ): Promise<GoogleLoginOutcome> => {
+    try {
+      const res = await api.post<{ token?: string; requiresMfa?: boolean; challengeId?: string; email?: string; isNewUser?: boolean }>(
+        '/auth/google',
+        { credential, ...extra },
+      );
+      if (res.requiresMfa && res.challengeId) {
+        return { ok: true, requiresMfa: true, challengeId: res.challengeId, email: res.email || '' };
+      }
+      if (!res.token) return fail('Missing authentication token.');
+      await hydrateAfterToken(res.token);
+      return { ok: true, isNewUser: res.isNewUser };
+    } catch (e) {
+      return fail(errorMessage(e));
+    }
+  };
+
+  const loginWithGoogleDemo = async (payload: {
+    email: string;
+    name: string;
+    college?: string;
+    targetRole?: string;
+    gradYear?: number;
+  }): Promise<GoogleLoginOutcome> => {
+    try {
+      const res = await api.post<{ token?: string; requiresMfa?: boolean; challengeId?: string; email?: string; isNewUser?: boolean }>(
+        '/auth/google/demo',
+        payload,
+      );
+      if (res.requiresMfa && res.challengeId) {
+        return { ok: true, requiresMfa: true, challengeId: res.challengeId, email: res.email || payload.email };
+      }
+      if (!res.token) return fail('Missing authentication token.');
+      await hydrateAfterToken(res.token);
+      return { ok: true, isNewUser: res.isNewUser };
+    } catch (e) {
+      return fail(errorMessage(e));
+    }
+  };
   const register = async (
     name: string,
     email: string,
@@ -955,7 +1003,7 @@ function useStoreValue() {
   return {
     state, me, loading, accent, setAccentTheme, onlineUserIds, socketConnected, typingUsers, emitTyping,
     update, userById, connectionBetween, isConnected, connectionsOf, pendingIncoming,
-    allJobs, allInternships, canViewProfile, userPoints, userStreak, login, verifyMfaLogin, register, logout,
+    allJobs, allInternships, canViewProfile, userPoints, userStreak, login, verifyMfaLogin, loginWithGoogle, loginWithGoogleDemo, register, logout,
     updateProfile, uploadAvatar, uploadResume, addSkill, removeSkill, sendRequest, respondToRequest, endorse, saveProject,
     deleteProject, myLists, createList, deleteList, addToList, removeFromList, isSaved,
     myApplications, applicationFor, saveListing, applyTo, moveApplication, setApplicationNotes,

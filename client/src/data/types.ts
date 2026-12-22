@@ -35,6 +35,7 @@ export interface User {
   mentorAreas: string[];
   targetRole?: string;
   accentTheme?: AccentTheme;
+  authProvider?: 'local' | 'google' | 'both';
   mfaEnabled?: boolean;
   recoveryCodesRemaining?: number;
   passkeys?: PasskeyInfo[];
@@ -92,8 +93,22 @@ export interface Hackathon {
   id: string; title: string; organizer: string; dates: string; status: 'Upcoming' | 'Ongoing' | 'Past';
   prize: string; url: string; mode: string; start: string; end: string;
 }
+export interface CourseLesson { title: string; body: string }
 export interface Course {
-  id: string; title: string; provider: string; category: string; level: string; skills: string[]; url: string; hours: number;
+  id: string;
+  title: string;
+  provider: string;
+  category: string;
+  level: string;
+  skills: string[];
+  url: string;
+  hours: number;
+  videoId?: string;
+  videoAuthor?: string;
+  summary?: string;
+  lessons?: CourseLesson[];
+  keyTakeaways?: string[];
+  codeExample?: string;
 }
 export interface EventItem { id: string; title: string; type: 'Webinar' | 'Workshop' | 'Conference'; date: string; host: string; url: string }
 export interface Role { name: string; skills: string[] }

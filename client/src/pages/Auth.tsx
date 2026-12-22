@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LoadingButton } from '@/components/common';
+import GoogleAuthButton from '@/components/GoogleAuthButton';
 import { COLLEGES, DEMO_EMAIL, DEMO_PASSWORD } from '@/data/catalog';
 import { useStore } from '@/store';
 
@@ -170,8 +171,14 @@ export default function Auth() {
                     </button>
                   </form>
                 ) : (
-                  <form onSubmit={onLogin}>
-                    <FieldGroup>
+                  <div className="flex flex-col gap-3 pt-2">
+                    <GoogleAuthButton
+                      mode="signin"
+                      onMfaRequired={(ch) => { setMfaChallenge(ch); setMfaCode(''); setMfaMethod('totp'); }}
+                      onError={setError}
+                    />
+                    <form onSubmit={onLogin}>
+                      <FieldGroup>
                       <Field>
                         <FieldLabel htmlFor="l-email">Email</FieldLabel>
                         <Input id="l-email" type="email" required autoComplete="email" value={login_.email} onChange={(e) => setLogin({ ...login_, email: e.target.value })} />
@@ -190,6 +197,7 @@ export default function Auth() {
                       </div>
                     </FieldGroup>
                   </form>
+                  </div>
                 )}
               </TabsContent>
               <TabsContent value="register">

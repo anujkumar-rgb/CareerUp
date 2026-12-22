@@ -1,5 +1,6 @@
 ï»¿// Seed data for the catalog collections (jobs, courses, roadmaps...). Loaded into MongoDB by npm run seed.
 // Expanded CareerUp catalog with Indian tech companies, startups, hackathons, courses, roadmaps, and quizzes.
+import { COURSE_CONTENT } from './courseContent.js';
 
 export const JOB_CATEGORIES = ['Software Development', 'Data Science', 'Product', 'Design', 'Cloud & DevOps', 'Marketing'];
 export const INTERNSHIP_CATEGORIES = ['Tech', 'Data', 'Product', 'Design'];
@@ -152,7 +153,10 @@ export const HACKATHONS = [
   { id: 'hack-10', title: 'FOSS Hack 2027', organizer: 'FOSS United', dates: 'Feb 20 â€“ Feb 22, 2027', status: 'Upcoming', prize: 'â‚¹10,00,000 pool', url: 'https://fossunited.org/fosshack', mode: 'Hybrid', start: '2027-02-20', end: '2027-02-22' },
 ];
 
-const C = (id, title, provider, category, level, skills, url, hours) => ({ id, title, provider, category, level, skills, url, hours });
+const C = (id, title, provider, category, level, skills, url, hours) => ({
+  id, title, provider, category, level, skills, url, hours,
+  ...(COURSE_CONTENT[id] ?? {}),
+});
 
 export const COURSES = [
   C('course-1', 'Complete React: From Beginner to Pro', 'React.dev', 'Web Dev', 'Beginner', ['React', 'JavaScript'], 'https://react.dev/learn', 20),

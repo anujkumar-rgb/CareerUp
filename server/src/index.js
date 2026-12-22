@@ -49,7 +49,7 @@ app.get('/api/health', (_req, res) => res.json({
   db: mongoose.connection.readyState === 1,
   realtime: true,
   onlineUsers: getOnlineUserIds().length,
-  tools: ['socket.io', 'zod', 'helmet', 'express-rate-limit', 'multer', 'nodemailer', 'safeline-waf', 'jose', 'xss', 'totp-2fa', 'webauthn'],
+  tools: ['socket.io', 'zod', 'helmet', 'express-rate-limit', 'multer', 'nodemailer', 'safeline-waf', 'jose', 'xss', 'totp-2fa', 'webauthn', 'google-oauth'],
 }));
 app.use('/api/auth', authLimiter);
 app.use('/api', apiLimiter);

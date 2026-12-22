@@ -40,6 +40,9 @@ export const User = make('User', {
   mentorAreas: { type: [String], default: [] },
   targetRole: { type: String, default: 'Full Stack Intern' },
   accentTheme: { type: String, enum: ['emerald', 'violet', 'coral'], default: 'emerald' },
+  // Google OAuth 2.0 Identity Linking
+  googleId: { type: String, index: true },
+  authProvider: { type: String, enum: ['local', 'google', 'both'], default: 'local' },
   // Security & Verification (RFC 6238 TOTP 2FA, Hashed Recovery Codes, FIDO2/WebAuthn Passkeys)
   mfaEnabled: { type: Boolean, default: false },
   mfaSecret: String,

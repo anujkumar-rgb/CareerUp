@@ -14,7 +14,7 @@ const canView = (target, me) =>
 /** Never expose passwords, MFA secrets, recovery hashes, other people's emails, or resume files in bulk. */
 function publicUser(u, me) {
   const {
-    _id, passHash: _p, resumeData, resumePath, email,
+    _id, passHash: _p, resumeData, resumePath, email, googleId: _gid,
     mfaSecret: _ms, mfaPendingSecret: _mps, mfaRecoveryCodes, passkeys,
     ...rest
   } = u;
@@ -23,6 +23,7 @@ function publicUser(u, me) {
     id: _id,
     ...rest,
     email: isMe ? email : '',
+    authProvider: isMe ? (u.authProvider || 'local') : undefined,
     mfaEnabled: Boolean(u.mfaEnabled),
     ...(isMe
       ? {

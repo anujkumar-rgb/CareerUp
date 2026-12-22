@@ -32,6 +32,22 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required.').max(128),
 });
 
+export const googleAuthSchema = z.object({
+  credential: z.string().trim().min(20, 'Google ID token is required.').max(4096),
+  college: optStr(150),
+  targetRole: optStr(100),
+  gradYear: z.coerce.number().int().min(1950).max(2100).optional(),
+});
+
+export const googleDemoAuthSchema = z.object({
+  email: z.string().trim().email('Enter a valid Google email address.').max(200),
+  name: z.string().trim().min(1, 'Google display name is required.').max(100),
+  picture: optStr(500),
+  college: optStr(150),
+  targetRole: optStr(100),
+  gradYear: z.coerce.number().int().min(1950).max(2100).optional(),
+});
+
 export const messageSchema = z.object({
   id: optId,
   to: z.string().trim().min(1, 'Choose someone else to message.').max(60),

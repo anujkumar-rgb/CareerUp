@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LoadingButton } from '@/components/common';
+import GoogleAuthButton from '@/components/GoogleAuthButton';
 import { useToast } from '@/components/ui/toaster';
 import { COLLEGES, ROLES } from '@/data/catalog';
 import { useStore } from '@/store';
@@ -154,7 +155,12 @@ export default function Signup() {
             <CardTitle className="flex items-center gap-2 text-2xl font-bold"><UserPlus className="size-5 text-primary" /> Create your CareerUp account</CardTitle>
             <CardDescription>Pick your college and target track â€” your Command Center sets up automatically.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-4">
+            <GoogleAuthButton
+              mode="signup"
+              signupContext={{ college: form.college, targetRole: form.targetRole, gradYear: Number(form.gradYear) || 2027 }}
+              onError={setError}
+            />
             <form onSubmit={onSubmit}>
               <FieldGroup>
                 <div className="grid gap-4 sm:grid-cols-2">

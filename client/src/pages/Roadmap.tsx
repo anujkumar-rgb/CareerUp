@@ -1,7 +1,9 @@
-// Career Roadmap and Progress Tracker with badges at 25 / 50 / 100% (FR18).
+// Career Roadmap and Progress Tracker with embedded video lessons, topic notes, and badges at 25 / 50 / 100% (FR18).
 import { useState } from 'react';
-import { Award, ExternalLink as Ext } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Award, ExternalLink as Ext, Play, Video } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Progress } from '@/components/ui/progress';
@@ -21,7 +23,7 @@ export default function Roadmap() {
   const badges = state.badges[me?.id ?? ''] ?? [];
   return (
     <>
-      <PageHeader title="Career Roadmap" subtitle="A step-by-step path with progress tracking" />
+      <PageHeader title="Career Roadmap" subtitle="A step-by-step path with embedded video lessons, topic study notes, and milestone badges" />
       <div className="max-w-sm">
         <Select value={role} onValueChange={setRole}>
           <SelectTrigger aria-label="Role"><SelectValue /></SelectTrigger>
@@ -44,13 +46,56 @@ export default function Roadmap() {
           return (
             <li key={s.title}>
               <Card className={cn(checked && 'border-success/50 bg-success/5')}>
-                <CardContent className="flex items-center gap-4">
-                  <Checkbox id={`step-${i}`} checked={checked} onCheckedChange={() => toggleRoadmapStep(role, i)} aria-label={`Mark step ${i + 1} done`} />
-                  <div className="min-w-0 flex-1">
-                    <label htmlFor={`step-${i}`} className={cn('cursor-pointer font-medium', checked && 'line-through opacity-70')}>Step {i + 1}: {s.title}</label>
-                    <p className="text-xs text-muted-foreground">Skill: {s.skill}</p>
+                <CardContent className="flex flex-wrap items-start gap-4">
+                  <Checkbox id={`step-${i}`} className="mt-1" checked={checked} onCheckedChange={() => toggleRoadmapStep(role, i)} aria-label={`Mark step ${i + 1} done`} />
+                  {course?.videoId && (
+                    <Link
+                      to={`/learning?course=${encodeURIComponent(course.id)}`}
+                      className="group relative hidden h-16 w-28 shrink-0 overflow-hidden rounded-lg border bg-slate-950 sm:block"
+                      aria-label={`Watch ${course.title}`}
+                    >
+                      <img
+                        src={`https://i.ytimg.com/vi/${course.videoId}/hqdefault.jpg`}
+                        alt={course.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover opacity-90 transition-transform group-hover:scale-105"
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center bg-slate-950/30">
+                        <Play className="size-5 fill-white text-white" />
+                      </span>
+                    </Link>
+                  )}
+                  <div className="min-w-[200px] flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label htmlFor={`step-${i}`} className={cn('cursor-pointer font-semibold', checked && 'line-through opacity-70')}>
+                        Step {i + 1}: {s.title}
+                      </label>
+                      <Badge variant="secondary" className="text-[10px]">{s.skill}</Badge>
+                      {course?.videoAuthor && (
+                        <Badge variant="outline" className="gap-1 text-[10px]">
+                          <Video className="size-2.5 text-primary" /> {course.videoAuthor}
+                        </Badge>
+                      )}
+                    </div>
+                    {course?.summary && (
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{course.summary}</p>
+                    )}
+                    {course?.keyTakeaways?.[0] && (
+                      <p className="mt-1 text-xs font-medium text-primary">Key concept: {course.keyTakeaways[0]}</p>
+                    )}
                   </div>
-                  {course && <a className="inline-flex items-center gap-1 text-sm text-primary hover:underline" href={course.url} target="_blank" rel="noopener noreferrer"><Ext className="size-3" /> Course</a>}
+                  {course && (
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <Button size="sm" asChild>
+                        <Link to={`/learning?course=${encodeURIComponent(course.id)}`}>
+                          <Play className="size-3.5" /> Watch Video & Notes
+                        </Link>
+                      </Button>
+                      <Button size="sm" variant="ghost" asChild>
+                        <a href={course.url} target="_blank" rel="noopener noreferrer"><Ext className="size-3.5" /> Docs</a>
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </li>
