@@ -1,5 +1,6 @@
 // Multer disk storage for profile avatars and PDF resumes (keeps large binaries out of MongoDB documents).
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +8,9 @@ import multer from 'multer';
 import { bad } from './util.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const UPLOADS_ROOT = path.resolve(here, '../../uploads');
+export const UPLOADS_ROOT = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'careerup-uploads')
+  : path.resolve(here, '../../uploads');
 export const AVATARS_DIR = path.join(UPLOADS_ROOT, 'avatars');
 export const RESUMES_DIR = path.join(UPLOADS_ROOT, 'resumes');
 
