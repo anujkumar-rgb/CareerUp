@@ -8,6 +8,7 @@
         "supportEmail": "anujkumarjha1508@gmail.com",
         "authorizedRedirectUris": [
           "https://careerup-launchpad-anuj.firebaseapp.com/__/auth/handler",
+          "https://careerup-launchpad.vercel.app",
           "http://localhost:5000"
         ]
       }
