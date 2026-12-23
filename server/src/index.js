@@ -98,7 +98,12 @@ export async function connectDatabase() {
       .connect(config.mongoUri)
       .then(async () => {
         console.log(`MongoDB connected: ${config.mongoUri.replace(/\/\/[^@]*@/, '//***@')}`);
-        if (config.seedOnStart) await ensureSeeded();
+        if (config.seedOnStart) {
+          const alreadySeeded = process.env.VERCEL
+            && (await mongoose.connection.db.collection('courses').estimatedDocumentCount()) > 0
+            && (await mongoose.connection.db.collection('users').estimatedDocumentCount()) > 0;
+          if (!alreadySeeded) await ensureSeeded();
+        }
       })
       .catch((err) => {
         connectPromise = null;
