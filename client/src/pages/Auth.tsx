@@ -95,10 +95,10 @@ export default function Auth() {
         <div className="relative z-10 flex flex-col gap-6">
           <div className="flex flex-col gap-3">
             <span className="inline-flex w-fit items-center gap-1.5 rounded-md border border-white/20 bg-slate-950/35 px-2.5 py-1 font-mono text-[10px] tracking-wider uppercase backdrop-blur-xs">
-              <span className="size-1.5 animate-pulse rounded-full bg-emerald-300" /> MERN Â· THREE.JS WEBGL Â· BUILDER LAUNCHPAD
+              <span className="size-1.5 animate-pulse rounded-full bg-emerald-300" /> MERN · THREE.JS WEBGL · BUILDER LAUNCHPAD
             </span>
             <h1 className="text-4xl leading-tight font-extrabold tracking-tight">Build proof, not just a profile.</h1>
-            <p className="max-w-md text-base opacity-90">Your student career launchpad built on MERN â€” ship projects, practice mock interviews with peers, and read real campus placement playbooks.</p>
+            <p className="max-w-md text-base opacity-90">Your student career launchpad built on MERN — ship projects, practice mock interviews with peers, and read real campus placement playbooks.</p>
           </div>
           <div className="grid max-w-md gap-3">
             {[
@@ -113,7 +113,7 @@ export default function Auth() {
             ))}
           </div>
         </div>
-        <p className="relative z-10 font-mono text-xs opacity-80">CareerUp Â· Student Builder & Career Launchpad Â· Full MERN + Three.js</p>
+        <p className="relative z-10 font-mono text-xs opacity-80">CareerUp · Student Builder & Career Launchpad · Full MERN + Three.js</p>
       </div>
       <div className="flex flex-col items-center justify-center gap-4 p-6">
         <div className="flex w-full max-w-md items-center justify-between">
@@ -167,7 +167,7 @@ export default function Auth() {
                     {error && <FieldError>{error}</FieldError>}
                     <LoadingButton type="submit" loading={loading}>Verify & Sign In</LoadingButton>
                     <button type="button" className="text-xs text-muted-foreground underline" onClick={() => { setMfaChallenge(null); setError(''); }}>
-                      â† Use a different account
+                      ← Use a different account
                     </button>
                   </form>
                 ) : (
@@ -193,7 +193,7 @@ export default function Auth() {
                         <button type="button" className="text-left underline" onClick={() => setLogin({ email: DEMO_EMAIL, password: DEMO_PASSWORD })}>
                           Use demo account ({DEMO_EMAIL})
                         </button>
-                        <Link to="/signup" className="font-semibold text-primary hover:underline">Create an account â†’</Link>
+                        <Link to="/signup" className="font-semibold text-primary hover:underline">Create an account →</Link>
                       </div>
                     </FieldGroup>
                   </form>

@@ -22,7 +22,7 @@ export const COURSE_CONTENT = {
     ],
     keyTakeaways: [
       'Props are immutable inputs; state owns changing data within a component.',
-      'Never mutate state arrays/objects in placeâ€”create new references so React detects changes.',
+      'Never mutate state arrays/objects in place—create new references so React detects changes.',
       'Return cleanup callbacks from `useEffect` whenever attaching listeners or timers.',
       'Prefer deriving computed values during render over syncing state inside effects.',
     ],
@@ -49,7 +49,7 @@ export function JobSearch({ query }: { query: string }) {
     lessons: [
       {
         title: '1. Execution Context, Scope & Closures',
-        body: 'JavaScript uses lexical scopingâ€”functions remember the environment where they were defined even after the outer function finishes executing. Closures power encapsulation, memoization, currying, and React hooks.',
+        body: 'JavaScript uses lexical scoping—functions remember the environment where they were defined even after the outer function finishes executing. Closures power encapsulation, memoization, currying, and React hooks.',
       },
       {
         title: '2. The Event Loop, Promises & Async/Await',
@@ -64,7 +64,7 @@ export function JobSearch({ query }: { query: string }) {
       'Microtasks (Promises) always drain before the next macrotask (`setTimeout`).',
       'Use `Promise.all` to run independent async operations concurrently instead of sequentially.',
       '`let` and `const` are block-scoped; `var` is function-scoped and hoisted with `undefined`.',
-      'Closures retain references to outer lexical variablesâ€”watch out for accidental memory retention.',
+      'Closures retain references to outer lexical variables—watch out for accidental memory retention.',
     ],
     codeExample: `function createRateLimiter(limit: number) {
   let count = 0; // closed-over private state
@@ -123,7 +123,7 @@ const [profile, jobs] = await Promise.all([
     lessons: [
       {
         title: '1. Node.js Non-Blocking Architecture',
-        body: 'Node.js uses V8 plus libuv to handle thousands of concurrent I/O requests on a single event loop. Never block the event loop with synchronous crypto/file calls or heavy CPU loopsâ€”offload CPU work or use async APIs.',
+        body: 'Node.js uses V8 plus libuv to handle thousands of concurrent I/O requests on a single event loop. Never block the event loop with synchronous crypto/file calls or heavy CPU loops—offload CPU work or use async APIs.',
       },
       {
         title: '2. Express Middleware & Router Modularity',
@@ -163,7 +163,7 @@ router.post('/sprints', requireAuth, validate(logSprintSchema), async (req, res,
       },
       {
         title: '2. Indexes & Query Performance',
-        body: 'Add indexes on frequent filter and sort fields (`userId`, `email`, `createdAt`). Use `.lean()` on read-only Mongoose queries to return plain JS objects up to 3â€“5x faster with lower memory overhead.',
+        body: 'Add indexes on frequent filter and sort fields (`userId`, `email`, `createdAt`). Use `.lean()` on read-only Mongoose queries to return plain JS objects up to 3–5x faster with lower memory overhead.',
       },
       {
         title: '3. Atomic Operators & Safety',
@@ -193,7 +193,7 @@ await UserBadges.updateOne({ _id: userId }, { $addToSet: { names: 'React Quiz Pa
     lessons: [
       {
         title: '1. Big-O Analysis & Core Linear Patterns',
-        body: 'Always quantify time and space complexity before coding. Master two-pointers, sliding window (O(n) subarray/substring problems), prefix sums, and monotonic stacksâ€”they cover over 40% of campus OA problems.',
+        body: 'Always quantify time and space complexity before coding. Master two-pointers, sliding window (O(n) subarray/substring problems), prefix sums, and monotonic stacks—they cover over 40% of campus OA problems.',
       },
       {
         title: '2. Trees, Graphs & Shortest Paths',
@@ -205,12 +205,12 @@ await UserBadges.updateOne({ _id: userId }, { $addToSet: { names: 'React Quiz Pa
       },
     ],
     keyTakeaways: [
-      'Hash maps trade O(n) extra memory to drop nested O(nÂ²) lookups down to O(n).',
+      'Hash maps trade O(n) extra memory to drop nested O(n²) lookups down to O(n).',
       'Sliding window expands right to satisfy a constraint, then shrinks left to optimize.',
       'Binary search applies not just to sorted arrays, but to any monotonic answer space.',
       'Explain brute-force first in interviews, identify the bottleneck, then optimize cleanly.',
     ],
-    codeExample: `// Longest substring without repeating characters â€” O(n) sliding window
+    codeExample: `// Longest substring without repeating characters — O(n) sliding window
 int lengthOfLongestSubstring(const string& s) {
   unordered_map<char, int> lastSeen;
   int left = 0, best = 0;
@@ -277,7 +277,7 @@ async function getCompanyHub(companyId) {
     keyTakeaways: [
       'Dict and set lookups average O(1); checking `x in my_list` is O(n).',
       'Generators (`yield`) stream huge datasets lazily without loading everything into RAM.',
-      'Never use mutable default arguments (`def f(items=[])`)â€”default to `None` instead.',
+      'Never use mutable default arguments (`def f(items=[])`)—default to `None` instead.',
       'Use `Counter` and `heapq` from the standard library to solve interview problems cleanly.',
     ],
     codeExample: `from collections import Counter
@@ -308,7 +308,7 @@ def top_missing_skills(job_listings: list[list[str]], my_skills: set[str]) -> li
     ],
     keyTakeaways: [
       'Use `DENSE_RANK()` over `ROW_NUMBER()` when ties should share the same rank (e.g. 2nd highest salary).',
-      'Composite indexes follow the leftmost-prefix ruleâ€”order columns by equality filters first, then ranges.',
+      'Composite indexes follow the leftmost-prefix rule—order columns by equality filters first, then ranges.',
       'Avoid `SELECT *` in production queries to enable covering indexes and smaller network payloads.',
       'Transactions (`BEGIN` / `COMMIT` / `ROLLBACK`) enforce ACID guarantees across multi-table updates.',
     ],
@@ -329,7 +329,7 @@ WHERE rnk <= 2;`,
     lessons: [
       {
         title: '1. Supervised Learning & Data Splitting',
-        body: 'Always split data into train, validation, and untouched test sets BEFORE fitting scalers, encoders, or imputersâ€”fitting preprocessing on the full dataset causes data leakage and inflated validation scores.',
+        body: 'Always split data into train, validation, and untouched test sets BEFORE fitting scalers, encoders, or imputers—fitting preprocessing on the full dataset causes data leakage and inflated validation scores.',
       },
       {
         title: '2. Bias-Variance Tradeoff & Regularization',
@@ -342,7 +342,7 @@ WHERE rnk <= 2;`,
     ],
     keyTakeaways: [
       'Always wrap preprocessing + model inside a scikit-learn `Pipeline` to eliminate data leakage.',
-      'For time-series data, split chronologicallyâ€”never shuffle future data into training folds.',
+      'For time-series data, split chronologically—never shuffle future data into training folds.',
       'Start with a simple interpretable baseline (Logistic Regression / Random Forest) before deep learning.',
       'Track feature distributions in production to catch data drift early.',
     ],
@@ -392,7 +392,7 @@ git push -u origin feat/qr-certificates`,
     lessons: [
       {
         title: '1. IAM Least Privilege & Shared Responsibility',
-        body: 'AWS secures the physical infrastructure (Security OF the Cloud); you secure your IAM policies, data encryption, OS patches, and firewall rules (Security IN the Cloud). Never use the root account for daily workâ€”enable MFA and use scoped IAM roles.',
+        body: 'AWS secures the physical infrastructure (Security OF the Cloud); you secure your IAM policies, data encryption, OS patches, and firewall rules (Security IN the Cloud). Never use the root account for daily work—enable MFA and use scoped IAM roles.',
       },
       {
         title: '2. Core Compute, Storage & Networking',
@@ -439,8 +439,8 @@ git push -u origin feat/qr-certificates`,
     keyTakeaways: [
       'Containers share the host OS kernel, making them far lighter and faster than full VMs.',
       'Always add `.dockerignore` (`node_modules`, `.env`, `.git`) to keep build contexts tiny and safe.',
-      'Multi-stage builds shrink production images by 60â€“80% and remove dev compilers.',
-      'Never bake secrets into `Dockerfile` `ENV` layersâ€”inject them at runtime.',
+      'Multi-stage builds shrink production images by 60–80% and remove dev compilers.',
+      'Never bake secrets into `Dockerfile` `ENV` layers—inject them at runtime.',
     ],
     codeExample: `FROM node:22-alpine AS deps
 WORKDIR /app
@@ -474,7 +474,7 @@ CMD ["node", "src/index.js"]`,
       },
     ],
     keyTakeaways: [
-      'Avoid `any`â€”use `unknown` and narrow safely with type guards (`typeof`, `in`, `instanceof`).',
+      'Avoid `any`—use `unknown` and narrow safely with type guards (`typeof`, `in`, `instanceof`).',
       'Discriminated unions eliminate impossible UI states (like `loading: true` AND `error` simultaneously).',
       'Use `import type` with `verbatimModuleSyntax` for zero-overhead type imports.',
       'Combine Zod + TypeScript (`z.infer<typeof schema>`) for a single source of truth.',
@@ -495,7 +495,7 @@ function handleCert(res: ApiResult<{ id: string; score: number }>) {
     lessons: [
       {
         title: '1. Auto Layout & Spacing Systems',
-        body: 'Build every card, button, and navbar using Auto Layout (Figmaâ€™s mirror of CSS Flexbox) on an 8px spacing scale (4, 8, 12, 16, 24, 32px) so frames resize fluidly across mobile and desktop viewports.',
+        body: 'Build every card, button, and navbar using Auto Layout (Figma’s mirror of CSS Flexbox) on an 8px spacing scale (4, 8, 12, 16, 24, 32px) so frames resize fluidly across mobile and desktop viewports.',
       },
       {
         title: '2. Reusable Components, Variants & Variables',
@@ -503,12 +503,12 @@ function handleCert(res: ApiResult<{ id: string; score: number }>) {
       },
       {
         title: '3. Prototyping & Accessibility Checks',
-        body: 'Validate user flows with clickable interactive prototypes before writing code. Verify WCAG AA color contrast (â‰¥ 4.5:1 for body text) and generous touch targets (â‰¥ 44Ã—44px).',
+        body: 'Validate user flows with clickable interactive prototypes before writing code. Verify WCAG AA color contrast (≥ 4.5:1 for body text) and generous touch targets (≥ 44×44px).',
       },
     ],
     keyTakeaways: [
       'Auto Layout + 8px grid translates directly into Tailwind utility classes (`gap-4`, `p-6`).',
-      'Establish clear visual hierarchy using typography weight, size, and whitespaceâ€”not clutter.',
+      'Establish clear visual hierarchy using typography weight, size, and whitespace—not clutter.',
       'Design empty, loading, and error states alongside the happy path.',
       'Check WCAG AA contrast before finalizing brand accent colors.',
     ],
@@ -539,7 +539,7 @@ function handleCert(res: ApiResult<{ id: string; score: number }>) {
       },
     ],
     keyTakeaways: [
-      'A good test fails only when behavior breaksâ€”not when you refactor internal code.',
+      'A good test fails only when behavior breaks—not when you refactor internal code.',
       'Always test boundary inputs: empty arrays, 0, negative values, max lengths, and duplicates.',
       'In-memory integration tests catch schema, routing, and middleware bugs unit tests miss.',
       'Run your full test suite automatically in CI on every pull request.',
@@ -591,7 +591,7 @@ const safeBio = DOMPurify.sanitize(untrustedInput, {
     lessons: [
       {
         title: '1. Server Components vs Client Components',
-        body: 'Components in App Router are Server Components by defaultâ€”they fetch database records directly with zero client JS shipped. Opt into `' + "'use client'" + '` only at interactive leaf components that need hooks, browser APIs, or event handlers.',
+        body: 'Components in App Router are Server Components by default—they fetch database records directly with zero client JS shipped. Opt into `' + "'use client'" + '` only at interactive leaf components that need hooks, browser APIs, or event handlers.',
       },
       {
         title: '2. Routing, Layouts & Streaming Suspense',
@@ -604,7 +604,7 @@ const safeBio = DOMPurify.sanitize(untrustedInput, {
     ],
     keyTakeaways: [
       'Push `"use client"` boundaries down the component tree to minimize client bundle size.',
-      'Always verify auth & ownership inside every Server Actionâ€”never trust hidden form fields.',
+      'Always verify auth & ownership inside every Server Action—never trust hidden form fields.',
       'Use `next/image` with explicit dimensions to eliminate Cumulative Layout Shift (CLS).',
       'Run independent server fetches in parallel via `Promise.all` to avoid request waterfalls.',
     ],
@@ -622,11 +622,11 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
     lessons: [
       {
         title: '1. Broken Object Level Authorization (BOLA / IDOR)',
-        body: 'The #1 API vulnerability worldwide: always scope database mutations and private reads by BOTH resource ID and `req.me._id` (`findOneAndDelete({ _id: id, userId: req.me._id })`) so user A can never alter user Bâ€™s records.',
+        body: 'The #1 API vulnerability worldwide: always scope database mutations and private reads by BOTH resource ID and `req.me._id` (`findOneAndDelete({ _id: id, userId: req.me._id })`) so user A can never alter user B’s records.',
       },
       {
         title: '2. Mass Assignment & Schema Whitelisting',
-        body: 'Never pass raw `req.body` directly into `User.updateOne(...)`â€”attackers can inject `isAdmin: true` or `$set` operators. Explicitly whitelist allowed fields with Zod schemas and block prototype pollution (`__proto__`).',
+        body: 'Never pass raw `req.body` directly into `User.updateOne(...)`—attackers can inject `isAdmin: true` or `$set` operators. Explicitly whitelist allowed fields with Zod schemas and block prototype pollution (`__proto__`).',
       },
       {
         title: '3. Cryptographic Integrity & Rate Limiting',
@@ -668,7 +668,7 @@ router.delete('/certificates/:id', requireAuth, async (req, res) => {
       },
     ],
     keyTakeaways: [
-      'Filter with `$match` firstâ€”reducing documents early speeds up every downstream stage.',
+      'Filter with `$match` first—reducing documents early speeds up every downstream stage.',
       'Use `$project` to drop unneeded fields before `$sort` or `$group` to stay under memory limits.',
       '`$unwind` + `$group` makes top-skill leaderboards effortless in 10 lines.',
       'Inspect pipeline index usage with `.explain("executionStats")`.',
@@ -689,7 +689,7 @@ const topSkills = await Job.aggregate([
     lessons: [
       {
         title: '1. Control Plane, Nodes & Declarative YAML',
-        body: 'Kubernetes continuously reconciles desired state (YAML manifests) with actual cluster state. Never run bare Pods in productionâ€”manage replicas and zero-downtime rolling updates through `Deployment` resources.',
+        body: 'Kubernetes continuously reconciles desired state (YAML manifests) with actual cluster state. Never run bare Pods in production—manage replicas and zero-downtime rolling updates through `Deployment` resources.',
       },
       {
         title: '2. Networking, Services & Probes',
@@ -727,7 +727,7 @@ spec:
     lessons: [
       {
         title: '1. Schema-First Design & Type Safety',
-        body: 'Define a clean graph of types, queries, and mutations in SDL so clients request the exact fields they needâ€”eliminating both over-fetching and multi-endpoint under-fetching.',
+        body: 'Define a clean graph of types, queries, and mutations in SDL so clients request the exact fields they need—eliminating both over-fetching and multi-endpoint under-fetching.',
       },
       {
         title: '2. Solving N+1 Queries with DataLoader',
@@ -767,7 +767,7 @@ type Query {
       },
       {
         title: '2. Priority Queues & Union-Find (Disjoint Set)',
-        body: 'Binary heaps keep min/max accessible in O(1) with O(log n) push/pop. Union-Find with path compression + union by rank solves dynamic graph connectivity and Kruskalâ€™s MST in nearly O(1) amortized time.',
+        body: 'Binary heaps keep min/max accessible in O(1) with O(log n) push/pop. Union-Find with path compression + union by rank solves dynamic graph connectivity and Kruskal’s MST in nearly O(1) amortized time.',
       },
       {
         title: '3. Trees, Tries & Graph Adjacency Lists',
@@ -777,10 +777,10 @@ type Query {
     keyTakeaways: [
       'Prefer `ArrayDeque` over `LinkedList` or `Stack` for stacks and queues in Java.',
       'Override both `equals()` and `hashCode()` whenever using custom objects as `HashMap` keys.',
-      'Union-Find with path compression achieves inverse-Ackermann `O(Î±(n))` time.',
+      'Union-Find with path compression achieves inverse-Ackermann `O(α(n))` time.',
       'Min-heaps of size `k` find the top-K largest elements in `O(n log k)` time.',
     ],
-    codeExample: `// Top-K highest matching jobs using a Min-Heap â€” O(n log k)
+    codeExample: `// Top-K highest matching jobs using a Min-Heap — O(n log k)
 PriorityQueue<int[]> minHeap = new PriorityQueue<>(Comparator.comparingInt(a -> a[0]));
 for (int[] job : scoredJobs) {
     minHeap.offer(job);
@@ -798,7 +798,7 @@ for (int[] job : scoredJobs) {
       },
       {
         title: '2. Cohort Retention & Guardrail Metrics',
-        body: 'Headline signups hide churnâ€”measure Day-1, Day-7, and Day-30 cohort retention. Pair every primary experiment metric with guardrail metrics (latency, error rate, support tickets) so growth hacks never break user trust.',
+        body: 'Headline signups hide churn—measure Day-1, Day-7, and Day-30 cohort retention. Pair every primary experiment metric with guardrail metrics (latency, error rate, support tickets) so growth hacks never break user trust.',
       },
       {
         title: '3. Hypothesis-Driven A/B Experiments',

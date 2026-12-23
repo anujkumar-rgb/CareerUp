@@ -21,7 +21,7 @@ function Reply({ post }: { post: TeamPost }) {
     <div className="flex flex-col gap-2">
       {post.replies.map((r) => <div key={r.id} className="rounded-lg bg-muted p-2 text-sm"><UserLink user={userById(r.author)} />: {r.text}</div>)}
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); replyTeamPost(post.id, t); setT(''); }}>
-        <Input value={t} onChange={(e) => setT(e.target.value)} placeholder="Replyâ€¦" aria-label="Reply" />
+        <Input value={t} onChange={(e) => setT(e.target.value)} placeholder="Reply…" aria-label="Reply" />
         <Button type="submit" size="sm" disabled={!t.trim()}>Reply</Button>
       </form>
     </div>

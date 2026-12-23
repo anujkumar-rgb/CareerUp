@@ -88,7 +88,7 @@ export function buildQrPayload(cert: Certificate, verifyUrl: string, mode: QrMod
     `Field: ${cert.field} (${cert.category})`,
     `Score: ${cert.score}% Verified Readiness`,
     cert.skillsVerified.length ? `Skills: ${cert.skillsVerified.join(', ')}` : '',
-    `Projects: ${cert.projectsCount} Â· Badges: ${cert.badgesCount}`,
+    `Projects: ${cert.projectsCount} · Badges: ${cert.badgesCount}`,
     `Issued: ${formatCertDate(cert.issuedAt)}`,
     `Verify: ${verifyUrl}`,
   ].filter(Boolean).join('\n');
@@ -140,7 +140,7 @@ export function downloadCertificatePdf(cert: Certificate, qrDataUrl: string, ver
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(...hexToRgb(pal.accent));
-  doc.text('CAREERUP LAUNCHPAD  â€¢  OFFICIAL VERIFIED CREDENTIAL', 58, 76);
+  doc.text('CAREERUP LAUNCHPAD  •  OFFICIAL VERIFIED CREDENTIAL', 58, 76);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
@@ -170,7 +170,7 @@ export function downloadCertificatePdf(cert: Certificate, qrDataUrl: string, ver
 
   const subLine = [cert.college, cert.degree ? `${cert.degree} (Class of ${cert.gradYear})` : '', cert.headline]
     .filter(Boolean)
-    .join('  â€¢  ');
+    .join('  •  ');
   if (subLine) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(11);
@@ -208,7 +208,7 @@ export function downloadCertificatePdf(cert: Certificate, qrDataUrl: string, ver
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(11);
     doc.setTextColor(...hexToRgb(pal.bodyText));
-    const skillsText = doc.splitTextToSize(cert.skillsVerified.join('  â€¢  '), 510);
+    const skillsText = doc.splitTextToSize(cert.skillsVerified.join('  •  '), 510);
     doc.text(skillsText.slice(0, 2), 58, 400);
   }
 
@@ -295,7 +295,7 @@ export async function downloadCertificatePng(cert: Certificate, qrDataUrl: strin
   // Header
   ctx.font = '700 21px "Segoe UI", system-ui, sans-serif';
   ctx.fillStyle = pal.accent;
-  ctx.fillText('CAREERUP LAUNCHPAD  â€¢  OFFICIAL VERIFIED CREDENTIAL', 110, 142);
+  ctx.fillText('CAREERUP LAUNCHPAD  •  OFFICIAL VERIFIED CREDENTIAL', 110, 142);
 
   ctx.textAlign = 'right';
   ctx.font = '600 18px "Consolas", monospace';
@@ -320,7 +320,7 @@ export async function downloadCertificatePng(cert: Certificate, qrDataUrl: strin
   ctx.fillStyle = pal.bodyText;
   ctx.fillText(cert.recipientName, 110, 410);
 
-  const sub = [cert.college, cert.degree ? `${cert.degree} (Class of ${cert.gradYear})` : '', cert.headline].filter(Boolean).join('  â€¢  ');
+  const sub = [cert.college, cert.degree ? `${cert.degree} (Class of ${cert.gradYear})` : '', cert.headline].filter(Boolean).join('  •  ');
   if (sub) {
     ctx.font = '500 21px "Segoe UI", system-ui, sans-serif';
     ctx.fillStyle = pal.mutedText;

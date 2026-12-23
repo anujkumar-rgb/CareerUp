@@ -97,7 +97,7 @@ export async function runCareerAgent(me, prompt) {
       return { summary: `Logged ${minutes}m ${focus} sprint for ${day}` };
     });
     observations.loggedSprint = { day, focus, minutes, note: cleanedNote };
-    sections.push(`Logged today's Daily Career Sprint to MongoDB (**${focus} Â· ${minutes} mins**: "${cleanedNote}") â€” **+4 XP** earned and your streak is updated!`);
+    sections.push(`Logged today's Daily Career Sprint to MongoDB (**${focus} · ${minutes} mins**: "${cleanedNote}") — **+4 XP** earned and your streak is updated!`);
     actions.push({ label: 'View Command Center Streak', to: '/', kind: 'route', meta: '+4 XP' });
   }
 
@@ -128,7 +128,7 @@ export async function runCareerAgent(me, prompt) {
       });
       observations.savedOpportunity = { title: best.item.title, company: best.item.company, match: best.pct };
       sections.push(`Saved your #1 untracked ${kind} to MongoDB Tracker & Saved list: **${best.item.title} at ${best.item.company}** (${best.pct}% skill match).`);
-      actions.push({ label: `${best.item.title} Â· ${best.item.company}`, to: `/${kind}s/${best.item._id}`, kind, meta: `${best.pct}% match` });
+      actions.push({ label: `${best.item.title} · ${best.item.company}`, to: `/${kind}s/${best.item._id}`, kind, meta: `${best.pct}% match` });
       actions.push({ label: 'Open Application Tracker', to: '/tracker', kind: 'route', meta: 'Saved' });
     } else {
       sections.push('You already have all top matching openings on your Application Tracker!');
@@ -165,12 +165,12 @@ export async function runCareerAgent(me, prompt) {
       const pb = companyPlaybooks[0];
       const stackMatch = matchPct(me.skills, mentionedCompany.techStack);
       let block = `### ${mentionedCompany.name} Prep Briefing (${stackMatch}% stack fit)\n`;
-      block += `- **Compensation**: Fresher CTC ${mentionedCompany.avgCTC || 'Competitive'} Â· Intern Stipend ${mentionedCompany.avgStipend || 'Paid'}\n`;
+      block += `- **Compensation**: Fresher CTC ${mentionedCompany.avgCTC || 'Competitive'} · Intern Stipend ${mentionedCompany.avgStipend || 'Paid'}\n`;
       block += `- **Core Stack**: ${mentionedCompany.techStack.join(', ')}\n`;
       if (pb) {
-        block += `- **Real Interview Rounds**: ${pb.rounds.join(' â†’ ')}\n`;
+        block += `- **Real Interview Rounds**: ${pb.rounds.join(' → ')}\n`;
         if (pb.questionsAsked?.length) {
-          block += `- **Actual Questions Asked**:\n${pb.questionsAsked.slice(0, 3).map((qn) => `  â€¢ ${qn}`).join('\n')}\n`;
+          block += `- **Actual Questions Asked**:\n${pb.questionsAsked.slice(0, 3).map((qn) => `  • ${qn}`).join('\n')}\n`;
         }
         block += `- **Insider Tip**: ${pb.tips}`;
       } else {
@@ -215,8 +215,8 @@ export async function runCareerAgent(me, prompt) {
       const m1 = missing[1] || reqSkills[1] || 'MongoDB';
       sections.push(
         `### 7-Day Action Plan for ${activeRole?._id} (${pct}% ready)\n` +
-        `- **Day 1â€“2**: Master **${m0}**${recCourses[0] ? ` via *${recCourses[0].title}* (${recCourses[0].hours}h)` : ''} and check off Roadmap steps.\n` +
-        `- **Day 3â€“4**: Build a mini-feature using **${m1}** and ship it on **Ship Launchpad** (+12 XP).\n` +
+        `- **Day 1–2**: Master **${m0}**${recCourses[0] ? ` via *${recCourses[0].title}* (${recCourses[0].hours}h)` : ''} and check off Roadmap steps.\n` +
+        `- **Day 3–4**: Build a mini-feature using **${m1}** and ship it on **Ship Launchpad** (+12 XP).\n` +
         `- **Day 5**: Pass a **Practice Quiz** (80%+) to earn a verified skill badge.\n` +
         `- **Day 6**: Solve 2 timed coding prompts in the **Monaco Live Coding Sandbox** & book a peer mock.\n` +
         `- **Day 7**: Apply to 3 high-match openings and request an alumni referral.`,
@@ -228,7 +228,7 @@ export async function runCareerAgent(me, prompt) {
         `### Skill Readiness for ${activeRole?._id}: **${pct}%**\n` +
         `- **Mastered (${matched.length})**: ${matched.length ? matched.join(', ') : 'None yet'}\n` +
         `- **Priority Gaps (${missing.length})**: ${missing.length ? missing.join(', ') : 'All core skills covered! Take a Practice Quiz to earn badges.'}` +
-        (recCourses.length ? `\n- **Recommended Courses**: ${recCourses.map((c) => `${c.title} (${c.provider})`).join(' Â· ')}` : ''),
+        (recCourses.length ? `\n- **Recommended Courses**: ${recCourses.map((c) => `${c.title} (${c.provider})`).join(' · ')}` : ''),
       );
       actions.push({ label: 'Inspect 3D Skill Galaxy', to: '/skill-gap', kind: 'route', meta: `${pct}% match` });
       actions.push({ label: 'Practice Quizzes', to: '/quizzes', kind: 'route', meta: 'Earn badges' });
@@ -259,12 +259,12 @@ export async function runCareerAgent(me, prompt) {
 
     sections.push(
       `### Top Matched Openings for Your Skills\n` +
-      picks.map((p, i) => `${i + 1}. **${p.item.title}** at **${p.item.company}** (${p.pct}% match Â· ${p.item.location}${p.item.live ? ' Â· LIVE ATS' : ''})`).join('\n') +
+      picks.map((p, i) => `${i + 1}. **${p.item.title}** at **${p.item.company}** (${p.pct}% match · ${p.item.location}${p.item.live ? ' · LIVE ATS' : ''})`).join('\n') +
       `\n\nTip: Ask me *"Save the top matching internship to my tracker"* and I'll add it directly to MongoDB for you.`,
     );
     picks.forEach((p) => {
       actions.push({
-        label: `${p.item.title} Â· ${p.item.company}`,
+        label: `${p.item.title} · ${p.item.company}`,
         to: `/${p.kind}s/${p.item._id}`,
         kind: p.kind,
         meta: `${p.pct}% match`,
@@ -294,11 +294,11 @@ export async function runCareerAgent(me, prompt) {
     observations.profileAudit = { score, missingChecks, projectCount: projects.length, resumeUploaded: Boolean(me.resumeName) };
     const sampleProj = projects[0];
     sections.push(
-      `### Profile & Resume Audit â€” **${score}% Strength**\n` +
-      `- **Quick Wins**: ${missingChecks.length ? missingChecks.join(' Â· ') : 'All 8 profile strength milestones achieved!'}\n` +
-      `- **PDF Resume**: ${me.resumeName ? `Uploaded (${me.resumeName})` : 'Not uploaded yet â€” upload on your Profile tab.'}\n` +
+      `### Profile & Resume Audit — **${score}% Strength**\n` +
+      `- **Quick Wins**: ${missingChecks.length ? missingChecks.join(' · ') : 'All 8 profile strength milestones achieved!'}\n` +
+      `- **PDF Resume**: ${me.resumeName ? `Uploaded (${me.resumeName})` : 'Not uploaded yet — upload on your Profile tab.'}\n` +
       `- **Stronger Bullet Template**${sampleProj ? ` (for *${sampleProj.title}*)` : ''}:\n` +
-      `  â€¢ *"Engineered ${sampleProj?.title || 'a full-stack MERN platform'} using ${(sampleProj?.stack || me.skills.slice(0, 3)).join(', ')}, implementing JWT auth, Zod validation, and real-time updates with 100% automated API test coverage."*`,
+      `  • *"Engineered ${sampleProj?.title || 'a full-stack MERN platform'} using ${(sampleProj?.stack || me.skills.slice(0, 3)).join(', ')}, implementing JWT auth, Zod validation, and real-time updates with 100% automated API test coverage."*`,
     );
     actions.push({ label: 'Open Resume Builder', to: '/resume', kind: 'route', meta: `${score}% strength` });
     actions.push({ label: 'Submit for Peer Resume Roast', to: '/arena', kind: 'route', meta: 'Peer feedback' });
@@ -313,7 +313,7 @@ export async function runCareerAgent(me, prompt) {
     observations.mentors = mentors.map((m) => ({ name: m.name, college: m.college, areas: m.mentorAreas }));
     sections.push(
       `### Recommended Mentors & Seniors\n` +
-      mentors.map((m) => `- **${m.name}** (${m.college}) â€” ${m.mentorAreas.join(', ')}`).join('\n'),
+      mentors.map((m) => `- **${m.name}** (${m.college}) — ${m.mentorAreas.join(', ')}`).join('\n'),
     );
     mentors.forEach((m) => actions.push({ label: `${m.name} (${m.college})`, to: `/profile/${m._id}`, kind: 'person', meta: 'Mentor' }));
   }

@@ -1,6 +1,6 @@
 // CareerUp SafeLine-Inspired Web Application Firewall (WAF) & MongoDB NoSQL Injection Shield
-// Powered by GitHub's top-starred security ecosystems: OWASP (34.6kâ˜…), chaitin/SafeLine (23.7kâ˜…),
-// helmetjs/helmet (10.8kâ˜…), leizongmin/js-xss (5.3kâ˜…), and anujkumar-rgb/smart-waste-management-system-2.0.
+// Powered by GitHub's top-starred security ecosystems: OWASP (34.6k★), chaitin/SafeLine (23.7k★),
+// helmetjs/helmet (10.8k★), leizongmin/js-xss (5.3k★), and anujkumar-rgb/smart-waste-management-system-2.0.
 import crypto from 'node:crypto';
 import filterXSS from 'xss';
 

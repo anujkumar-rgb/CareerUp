@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import { config } from './config.js';
 import * as M from './models/index.js';
 import * as catalog from './data/catalog.js';
+import { syncEarnedCertificatesForUser } from './lib/certificates.js';
 import {
   DEMO_PASSWORD,
   SEED_COMMUNITIES,
@@ -135,15 +136,15 @@ async function seedDemoData(upsertOnly = false) {
     { _id: 'u-kabir:DevOps & SRE', userId: 'u-kabir', role: 'DevOps & SRE', steps: [0, 1, 2, 3, 4] },
   ]);
   await fn(M.UserBadges, [
-    { _id: 'u-anuj', names: ['Frontend Developer Â· 25%'] },
-    { _id: 'u-riya', names: ['Frontend Developer Â· 25%', 'Frontend Developer Â· 50%', 'React Quiz Pass'] },
-    { _id: 'u-rohan', names: ['Backend Developer Â· 25%', 'Backend Developer Â· 50%', 'Backend Developer Â· 100%', 'Node.js Quiz Pass', 'MongoDB Quiz Pass'] },
-    { _id: 'u-ananya', names: ['Full Stack Intern Â· 25%', 'Full Stack Intern Â· 50%', 'JavaScript Quiz Pass'] },
-    { _id: 'u-sneha', names: ['UI/UX Designer Â· 25%', 'UI/UX Designer Â· 50%'] },
-    { _id: 'u-devansh', names: ['Machine Learning Engineer Â· 25%', 'Machine Learning Engineer Â· 50%', 'Python Quiz Pass'] },
-    { _id: 'u-vikram', names: ['AI / ML Intern Â· 25%', 'AI / ML Intern Â· 50%', 'Python Quiz Pass'] },
-    { _id: 'u-isha', names: ['UI/UX Designer Â· 25%', 'UI/UX Designer Â· 50%', 'UI/UX Designer Â· 100%'] },
-    { _id: 'u-kabir', names: ['DevOps & SRE Â· 25%', 'DevOps & SRE Â· 50%', 'TypeScript Quiz Pass'] },
+    { _id: 'u-anuj', names: ['Frontend Developer · 25%'] },
+    { _id: 'u-riya', names: ['Frontend Developer · 25%', 'Frontend Developer · 50%', 'React Quiz Pass'] },
+    { _id: 'u-rohan', names: ['Backend Developer · 25%', 'Backend Developer · 50%', 'Backend Developer · 100%', 'Node.js Quiz Pass', 'MongoDB Quiz Pass'] },
+    { _id: 'u-ananya', names: ['Full Stack Intern · 25%', 'Full Stack Intern · 50%', 'JavaScript Quiz Pass'] },
+    { _id: 'u-sneha', names: ['UI/UX Designer · 25%', 'UI/UX Designer · 50%'] },
+    { _id: 'u-devansh', names: ['Machine Learning Engineer · 25%', 'Machine Learning Engineer · 50%', 'Python Quiz Pass'] },
+    { _id: 'u-vikram', names: ['AI / ML Intern · 25%', 'AI / ML Intern · 50%', 'Python Quiz Pass'] },
+    { _id: 'u-isha', names: ['UI/UX Designer · 25%', 'UI/UX Designer · 50%', 'UI/UX Designer · 100%'] },
+    { _id: 'u-kabir', names: ['DevOps & SRE · 25%', 'DevOps & SRE · 50%', 'TypeScript Quiz Pass'] },
   ]);
   await fn(M.QuizResult, [
     { _id: 'qr-seed1', userId: 'u-riya', skill: 'React', score: 5, total: 5, passed: true, date: new Date('2026-12-10T10:00:00.000Z') },
@@ -171,12 +172,12 @@ async function seedDemoData(upsertOnly = false) {
     { _id: 'u-anuj:course-4', userId: 'u-anuj', courseId: 'course-4', status: 'started' },
   ]);
   await fn(M.Referral, [
-    { _id: 'rf-seed1', from: 'u-anuj', alumnusId: 'u-rohan', jobId: 'int-9', note: 'Shipped QuickResume ATS Diff this week â€” would love a referral for the Razorpay frontend intern role!', status: 'Requested' },
+    { _id: 'rf-seed1', from: 'u-anuj', alumnusId: 'u-rohan', jobId: 'int-9', note: 'Shipped QuickResume ATS Diff this week — would love a referral for the Razorpay frontend intern role!', status: 'Requested' },
   ]);
 
   await fn(M.Notification, [
     n('n1', 'likes', 'Updates', 'Riya Sharma boosted your ship: QuickResume ATS Diff'),
-    n('n2', 'jobs', 'Updates', 'Rohan Kulkarni posted a new internship: Backend Intern â€“ Checkout Team'),
+    n('n2', 'jobs', 'Updates', 'Rohan Kulkarni posted a new internship: Backend Intern – Checkout Team'),
     n('n3', 'requests', 'Updates', 'You have a new connection request from Aman Verma'),
     n('n4', 'events', 'Updates', 'AWS organized a new event: Build with AWS', true),
     n('n5', 'mentions', 'Mentions', 'Ananya Deshmukh left a suggestion on QuickResume ATS Diff'),
@@ -185,7 +186,7 @@ async function seedDemoData(upsertOnly = false) {
   await fn(M.Message, [
     { _id: 'm1', from: 'u-riya', to: 'u-anuj', text: 'Hey! Are you joining the hackathon?', createdAt: at },
     { _id: 'm2', from: 'u-anuj', to: 'u-riya', text: 'Yes! Wrapping up our Ship Launchpad demo before Friday.', createdAt: new Date(at.getTime() + 10 * 60_000) },
-    { _id: 'm3', from: 'u-sneha', to: 'u-anuj', text: 'Loved your QuickResume UI â€” want to swap feedback on TransitMate?', createdAt: new Date(at.getTime() + 45 * 60_000) },
+    { _id: 'm3', from: 'u-sneha', to: 'u-anuj', text: 'Loved your QuickResume UI — want to swap feedback on TransitMate?', createdAt: new Date(at.getTime() + 45 * 60_000) },
   ]);
 
   // Original CareerUp features
@@ -210,7 +211,7 @@ async function seedDemoData(upsertOnly = false) {
       category: 'Role Track',
       recipientName: 'Anuj Jha',
       college: 'SRTCE',
-      headline: 'CS Junior Â· Full-Stack & Cloud Enthusiast',
+      headline: 'CS Junior · Full-Stack & Cloud Enthusiast',
       degree: 'B.Tech Computer Science',
       gradYear: 2027,
       score: 86,
@@ -229,7 +230,7 @@ async function seedDemoData(upsertOnly = false) {
       category: 'Role Track',
       recipientName: 'Anuj Jha',
       college: 'SRTCE',
-      headline: 'CS Junior Â· Full-Stack & Cloud Enthusiast',
+      headline: 'CS Junior · Full-Stack & Cloud Enthusiast',
       degree: 'B.Tech Computer Science',
       gradYear: 2027,
       score: 92,
@@ -248,7 +249,7 @@ async function seedDemoData(upsertOnly = false) {
       category: 'Role Track',
       recipientName: 'Riya Sharma',
       college: 'SRTCE',
-      headline: 'Software Engineer @ Razorpay Â· Frontend & Design Systems',
+      headline: 'Software Engineer @ Razorpay · Frontend & Design Systems',
       degree: 'B.Tech Computer Science',
       gradYear: 2024,
       score: 96,
@@ -270,10 +271,37 @@ export async function seedDatabase() {
   await seedDemoData(false);
 }
 
+const LEGACY_BROKEN_URL_RE = /^https?:\/\/(github\.com\/(anujjha|riya-sharma|rohan-kulkarni|ananya-d|sneha-p|devansh-m|vikram-rao|isha-g|kabir-m|neha-c|siddharth-m|aman-v)(\/|$)|([^/]+\.)?anujjha\.dev(\/|$)|[^/]+\.example\.com(\/|$)|hooks\.rohan\.dev(\/|$)|tracker\.ananya\.dev(\/|$)|cp\.devansh\.dev(\/|$)|figma\.com\/@snehapatil(\/|$)|npmjs\.com\/package\/contract-guard(\/|$))/i;
+
+/** Repairs old seeded placeholder GitHub/demo URLs in persistent DBs without overwriting real user edits. */
+async function repairLegacySeedLinks() {
+  const ops = [];
+  for (const u of SEED_USERS) {
+    if (u.github) {
+      ops.push(M.User.updateOne({ _id: u.id, github: LEGACY_BROKEN_URL_RE }, { $set: { github: u.github } }));
+    }
+  }
+  for (const p of SEED_PROJECTS) {
+    ops.push(M.Project.updateOne({ _id: p.id, github: LEGACY_BROKEN_URL_RE }, { $set: { github: p.github } }));
+    ops.push(M.Project.updateOne({ _id: p.id, demo: LEGACY_BROKEN_URL_RE }, { $set: { demo: p.demo } }));
+  }
+  for (const l of SEED_LAUNCHES) {
+    ops.push(M.Launch.updateOne({ _id: l.id, repoUrl: LEGACY_BROKEN_URL_RE }, { $set: { repoUrl: l.repoUrl } }));
+    ops.push(M.Launch.updateOne({ _id: l.id, liveUrl: LEGACY_BROKEN_URL_RE }, { $set: { liveUrl: l.liveUrl } }));
+  }
+  for (const r of SEED_ROASTS) {
+    ops.push(M.RoastRequest.updateOne({ _id: r.id, portfolioUrl: LEGACY_BROKEN_URL_RE }, { $set: { portfolioUrl: r.portfolioUrl } }));
+  }
+  await Promise.all(ops);
+}
+
 /** Idempotently upserts catalog & missing demo records so restarting never destroys real user accounts or edits. */
 export async function ensureSeeded() {
   await seedCatalog(true);
   await seedDemoData(true);
+  await repairLegacySeedLinks();
+  // Auto-issue official certificates for any completed courses, passed quizzes, or 100% roadmaps
+  await Promise.all(['u-anuj', 'u-riya', 'u-rohan', 'u-isha'].map((uid) => syncEarnedCertificatesForUser(uid, { silent: true })));
   await Promise.all([
     M.User.updateMany({ targetRole: { $exists: false } }, { $set: { targetRole: 'Full Stack Intern' } }),
     M.User.updateMany({ accentTheme: { $exists: false } }, { $set: { accentTheme: 'emerald' } }),

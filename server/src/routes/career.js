@@ -2,7 +2,9 @@
 import { Router } from 'express';
 import * as M from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
-import { ah, bad, forbidden, newId, notFound, notify, oneOf, str, strArr } from '../lib/util.js';
+import { ah, bad, forbidden, newId, normalizeExternalUrl, notFound, notify, oneOf, str, strArr } from '../lib/util.js';
+import { awardMilestoneCertificate } from '../lib/certificates.js';
+import { emitSync } from '../lib/realtime.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -12,17 +14,39 @@ const QUIZ_PASS_PERCENT = 80;
 const QUESTIONS_PER_QUIZ = 5;
 const APP_STATUS = ['Saved', 'Applied', 'Interview', 'Offer', 'Rejected'];
 
-async function listingExists(jobId, jobType) {
+async function findListing(jobId, jobType) {
   const catalog = jobType === 'job' ? M.Job : M.Internship;
-  return Boolean((await catalog.exists({ _id: jobId })) || (await M.PostedOpportunity.exists({ _id: jobId, kind: jobType })));
+  return (await catalog.findById(jobId).lean()) || (await M.PostedOpportunity.findOne({ _id: jobId, kind: jobType }).lean());
+}
+
+function cleanApplicantDetails(raw, me) {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const gradYearNum = Math.trunc(Number(raw.gradYear));
+  return {
+    fullName: str(raw.fullName || me.name, 120),
+    email: str(raw.email || me.email, 200),
+    phone: str(raw.phone, 40),
+    college: str(raw.college || me.college, 150),
+    degree: str(raw.degree || me.degree, 150),
+    gradYear: gradYearNum >= 1950 && gradYearNum <= 2100 ? gradYearNum : me.gradYear,
+    cgpa: str(raw.cgpa, 30),
+    portfolioUrl: normalizeExternalUrl(raw.portfolioUrl || me.github, { github: true, max: 300 }),
+    resumeName: str(raw.resumeName || me.resumeName, 200),
+    certificateId: str(raw.certificateId, 60),
+    availability: str(raw.availability, 80),
+    teamName: str(raw.teamName, 120),
+    coverNote: str(raw.coverNote, 2000),
+    submittedAt: new Date(),
+  };
 }
 
 // ---------- application tracker (FR14-FR16) ----------
 async function readListing(req) {
   const jobId = str(req.body.jobId, 60);
   const jobType = oneOf(req.body.jobType, ['job', 'internship'], null);
-  if (!jobType || !jobId || !(await listingExists(jobId, jobType))) throw notFound('Listing not found.');
-  return { jobId, jobType };
+  const listing = jobType && jobId ? await findListing(jobId, jobType) : null;
+  if (!listing) throw notFound('Listing not found.');
+  return { jobId, jobType, listing };
 }
 
 /** Save to the default "Saved" list and put a Saved card on the tracker (FR6, FR20). */
@@ -42,16 +66,37 @@ router.post('/applications/save', ah(async (req, res) => {
 
 router.post('/applications/apply', ah(async (req, res) => {
   const me = req.me;
-  const { jobId, jobType } = await readListing(req);
+  const { jobId, jobType, listing } = await readListing(req);
   const existing = await M.Application.findOne({ userId: me._id, jobId });
   if (existing?.applied) throw bad('You have already applied to this listing.');
+  const applicant = cleanApplicantDetails(req.body.applicant, me);
+  const notesFromCover = applicant?.coverNote ? `Submitted note: ${applicant.coverNote.slice(0, 300)}` : '';
   if (existing) {
-    Object.assign(existing, { status: 'Applied', applied: true, updatedAt: new Date() });
+    Object.assign(existing, {
+      status: 'Applied',
+      applied: true,
+      updatedAt: new Date(),
+      ...(applicant ? { applicant } : {}),
+      ...(!existing.notes && notesFromCover ? { notes: notesFromCover } : {}),
+    });
     await existing.save();
   } else {
-    await M.Application.create({ _id: newId('app', req.body.id), userId: me._id, jobId, jobType, status: 'Applied', applied: true });
+    await M.Application.create({
+      _id: newId('app', req.body.id),
+      userId: me._id,
+      jobId,
+      jobType,
+      status: 'Applied',
+      applied: true,
+      notes: notesFromCover,
+      ...(applicant ? { applicant } : {}),
+    });
   }
-  res.status(201).json({ ok: true });
+  if (applicant) {
+    await notify(me._id, 'jobs', `Application submitted for ${listing.title} at ${listing.company}`);
+    emitSync([me._id]);
+  }
+  res.status(201).json({ ok: true, applicant });
 }));
 
 router.patch('/applications/:id', ah(async (req, res) => {
@@ -80,13 +125,24 @@ router.put('/progress/courses/:courseId', ah(async (req, res) => {
   const courseId = req.params.courseId;
   const _id = `${userId}:${courseId}`;
   const status = oneOf(req.body.status, ['started', 'completed'], null);
+  let awardedCertificate = null;
   if (!status) {
     await M.CourseProgress.deleteOne({ _id });
   } else {
-    if (!(await M.Course.exists({ _id: courseId }))) throw notFound('Course not found.');
+    const course = await M.Course.findById(courseId).lean();
+    if (!course) throw notFound('Course not found.');
     await M.CourseProgress.updateOne({ _id }, { $set: { userId, courseId, status } }, { upsert: true });
+    if (status === 'completed') {
+      awardedCertificate = await awardMilestoneCertificate({
+        userId,
+        category: 'Course Completion',
+        field: course.title,
+        score: 100,
+        skillsVerified: course.skills?.length ? course.skills : [course.category],
+      });
+    }
   }
-  res.json({ ok: true });
+  res.json({ ok: true, awardedCertificate });
 }));
 
 router.post('/progress/roadmaps/:role/steps/:idx/toggle', ah(async (req, res) => {
@@ -107,11 +163,26 @@ router.post('/progress/roadmaps/:role/steps/:idx/toggle', ah(async (req, res) =>
 
   // Badges at 25 / 50 / 100 % of a roadmap (FR18).
   const pct = total === 0 ? 0 : Math.round((done.size / total) * 100);
-  const earned = ROADMAP_MILESTONES.filter((m) => pct >= m).map((m) => `${role} Â· ${m}%`);
+  const earned = ROADMAP_MILESTONES.filter((m) => pct >= m).map((m) => `${role} · ${m}%`);
   const badges = (await M.UserBadges.findById(userId))?.names ?? [];
-  const names = [...badges.filter((b) => !b.startsWith(`${role} Â· `)), ...earned];
+  const names = [...badges.filter((b) => !b.startsWith(`${role} · `)), ...earned];
   await M.UserBadges.updateOne({ _id: userId }, { $set: { names } }, { upsert: true });
-  res.json({ ok: true });
+
+  let awardedCertificate = null;
+  if (pct === 100) {
+    const roleDoc = await M.Role.findById(role).lean();
+    const skills = roleDoc?.skills?.length
+      ? roleDoc.skills
+      : Array.from(new Set(roadmap.steps.map((s) => s.skill).filter(Boolean)));
+    awardedCertificate = await awardMilestoneCertificate({
+      userId,
+      category: 'Role Track',
+      field: role,
+      score: 100,
+      skillsVerified: skills,
+    });
+  }
+  res.json({ ok: true, pct, awardedCertificate });
 }));
 
 // ---------- practice quizzes (FR27): graded on the server ----------
@@ -132,8 +203,18 @@ router.post('/quizzes/:skill/submit', ah(async (req, res) => {
   const passed = (score / total) * 100 >= QUIZ_PASS_PERCENT;
 
   await M.QuizResult.create({ _id: newId('qr', req.body.id), userId, skill: quiz._id, score, total, passed });
-  if (passed) await M.UserBadges.updateOne({ _id: userId }, { $addToSet: { names: `${quiz._id} Quiz Pass` } }, { upsert: true });
-  res.status(201).json({ score, total, passed });
+  let awardedCertificate = null;
+  if (passed) {
+    await M.UserBadges.updateOne({ _id: userId }, { $addToSet: { names: `${quiz._id} Quiz Pass` } }, { upsert: true });
+    awardedCertificate = await awardMilestoneCertificate({
+      userId,
+      category: 'Skill Mastery',
+      field: quiz._id,
+      score: Math.round((score / total) * 100),
+      skillsVerified: [quiz._id],
+    });
+  }
+  res.status(201).json({ score, total, passed, awardedCertificate });
 }));
 
 // ---------- trust, alerts & saved searches (FR28-FR29, FR31) ----------
@@ -245,13 +326,19 @@ router.post('/registrations/:type/:id', ah(async (req, res) => {
   const entry = REG_KINDS[req.params.type];
   if (!entry) throw notFound();
   const [kind, Catalog] = entry;
-  if (!(await Catalog.exists({ _id: req.params.id }))) throw notFound('Not found.');
+  const item = await Catalog.findById(req.params.id).lean();
+  if (!item) throw notFound('Not found.');
+  const details = cleanApplicantDetails(req.body?.details, req.me);
   await M.Registration.updateOne(
     { _id: `${kind}:${req.me._id}:${req.params.id}` },
-    { $set: { userId: req.me._id, kind, refId: req.params.id } },
+    { $set: { userId: req.me._id, kind, refId: req.params.id, ...(details ? { details } : {}) } },
     { upsert: true },
   );
-  res.json({ ok: true });
+  if (details) {
+    await notify(req.me._id, 'events', `Registration submitted for ${item.title}`);
+    emitSync([req.me._id]);
+  }
+  res.json({ ok: true, details });
 }));
 
 router.post('/reminders/:id/toggle', ah(async (req, res) => {

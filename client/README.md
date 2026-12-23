@@ -1,4 +1,4 @@
-# CareerUp â€“ Student Professional Networking, Jobs & Skill-Growth Platform
+# CareerUp – Student Professional Networking, Jobs & Skill-Growth Platform
 
 Built from the client documents (SRS, SDS, Traceability Matrix, Coding Standards, Features Overview):
 React 19 + TypeScript, Tailwind CSS v4 and shadcn/ui components, React Router, Context API, jsPDF.
@@ -25,7 +25,7 @@ The component files are already included in `src/components/ui`.
 
 ## Scope and how it maps to the SRS
 
-All 23 screens and FR1â€“FR37, FR39â€“FR42 are implemented (FR38 Employer Dashboard is documented future scope).
+All 23 screens and FR1–FR37, FR39–FR42 are implemented (FR38 Employer Dashboard is documented future scope).
 Business rules are in `src/lib/rules.ts` (match %, skill gap, strength score, roadmap badges, points).
 Rules enforced in `src/store/index.tsx`: only accepted connections can endorse (once per skill),
 groups accept only the owner's connections, duplicate applications blocked, privacy modes

@@ -1,5 +1,6 @@
 // Practice Quizzes: 5 random MCQs per skill, history and badges (FR27).
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Award, CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -31,7 +32,7 @@ function QuizRunner({ skill, onExit }: { skill: string; onExit: () => void }) {
 
   return (
     <Card>
-      <CardHeader><CardTitle>{skill} quiz</CardTitle><CardDescription>{questions.length} questions Â· pass mark {QUIZ_PASS_PERCENT}%</CardDescription></CardHeader>
+      <CardHeader><CardTitle>{skill} quiz</CardTitle><CardDescription>{questions.length} questions · pass mark {QUIZ_PASS_PERCENT}%</CardDescription></CardHeader>
       <CardContent className="flex flex-col gap-5">
         {questions.map((q, i) => (
           <fieldset key={q.text} className="flex flex-col gap-2" disabled={Boolean(result)}>
@@ -53,7 +54,16 @@ function QuizRunner({ skill, onExit }: { skill: string; onExit: () => void }) {
         {result ? (
           <div className="flex flex-wrap items-center gap-3">
             <Badge variant={result.passed ? 'success' : 'destructive'} className="text-sm">Score {result.score}/{questions.length}</Badge>
-            <span className="text-sm">{result.passed ? `Passed. You earned the ${skill} Quiz Pass badge.` : 'Not passed yet. Review the answers and try again.'}</span>
+            <span className="text-sm">
+              {result.passed
+                ? `Passed! CareerUp automatically issued your ${skill} Skill Mastery QR certificate and Quiz Pass badge.`
+                : 'Not passed yet. Review the answers and try again.'}
+            </span>
+            {result.passed && (
+              <Button size="sm" asChild>
+                <Link to="/certificates"><Award className="size-4" /> View Certificate</Link>
+              </Button>
+            )}
             <Button variant="outline" onClick={onExit}>Back to quizzes</Button>
           </div>
         ) : (
@@ -72,7 +82,7 @@ export default function Quizzes() {
   if (active) return <><PageHeader title="Practice Quizzes" /><QuizRunner skill={active} onExit={() => setActive(null)} /></>;
   return (
     <>
-      <PageHeader title="Practice Quizzes" subtitle="Test a skill. Pass with 80% to earn a badge." />
+      <PageHeader title="Practice Quizzes" subtitle="Test a skill. Pass with 80%+ to automatically earn a verified Skill Mastery QR certificate and badge." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {QUIZZES.map((q) => (
           <Card key={q.skill}>

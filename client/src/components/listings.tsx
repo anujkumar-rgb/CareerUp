@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { CompanyLogo, SaveButton, VerifiedBadge } from '@/components/common';
-import { useToast } from '@/components/ui/toaster';
+import StudentApplyDialog from '@/components/StudentApplyDialog';
 import { companyByName } from '@/data/catalog';
 import { useStore } from '@/store';
 import { matchPercent } from '@/lib/rules';
@@ -33,8 +33,7 @@ export function Pagination({ page, pages, setPage }: { page: number; pages: numb
 }
 
 export function ApplyButton({ id, type, size = 'sm' }: { id: string; type: 'job' | 'internship'; size?: 'sm' | 'default' }) {
-  const { applicationFor, applyTo } = useStore();
-  const toast = useToast();
+  const { applicationFor, applyTo, allJobs, allInternships } = useStore();
   const app = applicationFor(id);
   if (app?.applied) {
     return (
@@ -43,22 +42,27 @@ export function ApplyButton({ id, type, size = 'sm' }: { id: string; type: 'job'
       </Button>
     );
   }
+  const listing = (type === 'job' ? allJobs : allInternships).find((x) => x.id === id);
   return (
-    <Button
-      size={size}
-      onClick={() => {
-        const r = applyTo(id, type);
-        toast(r.ok ? 'Application submitted. Track it on your Application Tracker.' : r.error, r.ok ? 'success' : 'error');
+    <StudentApplyDialog
+      target={{
+        kind: type,
+        id,
+        title: listing?.title ?? (type === 'job' ? 'Job Opportunity' : 'Internship Opportunity'),
+        organization: listing?.company ?? 'CareerUp Partner',
+        meta: listing ? `${listing.location}${'stipend' in listing ? ` · ${listing.stipend}` : listing.salary ? ` · ${listing.salary}` : ''}` : undefined,
+        skills: listing?.skills ?? [],
+        externalUrl: listing?.url,
       }}
-    >
-      Apply Now
-    </Button>
+      trigger={<Button size={size}>Apply Now</Button>}
+      onSubmitDetails={(details) => applyTo(id, type, details)}
+    />
   );
 }
 
 export function MatchBadge({ percent }: { percent: number }) {
   return (
-    <Badge variant={percent >= 70 ? 'success' : percent >= 40 ? 'warning' : 'secondary'} title="Match % = matched skills Ã· required skills Ã— 100">
+    <Badge variant={percent >= 70 ? 'success' : percent >= 40 ? 'warning' : 'secondary'} title="Match % = matched skills ÷ required skills × 100">
       {percent}% match
     </Badge>
   );
@@ -79,7 +83,7 @@ export function JobCard({ job }: { job: Job }) {
           </div>
           <p className="text-sm text-muted-foreground">
             {co ? <Link to={`/companies/${co.id}`} className="font-medium text-foreground/85 hover:underline">{job.company}</Link> : job.company}
-            {' Â· '}<MapPin className="inline size-3" /> {job.location} Â· {job.type}{job.remote && ' Â· Remote'}
+            {' · '}<MapPin className="inline size-3" /> {job.location} · {job.type}{job.remote && ' · Remote'}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span>{job.posted}</span>
@@ -112,7 +116,7 @@ export function InternshipCard({ item }: { item: Internship }) {
           </div>
           <p className="text-sm text-muted-foreground">
             {co ? <Link to={`/companies/${co.id}`} className="font-medium text-foreground/85 hover:underline">{item.company}</Link> : item.company}
-            {' Â· '}<MapPin className="inline size-3" /> {item.location} Â· {item.duration}
+            {' · '}<MapPin className="inline size-3" /> {item.location} · {item.duration}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1 font-medium"><Wallet className="size-3" /> Stipend: {item.stipend}</span>

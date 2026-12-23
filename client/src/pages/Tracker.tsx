@@ -1,13 +1,15 @@
 // Application Tracker: Kanban board with HTML5 drag and drop (FR20, FR41).
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { Award, Code2, FileText, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CompanyLogo, EmptyState, PageHeader } from '@/components/common';
+import { safeExternalUrl } from '@/lib/sanitize';
 import { useStore } from '@/store';
 import { cn } from '@/lib/utils';
 import type { AppStatus } from '@/data/types';
@@ -53,6 +55,49 @@ export default function Tracker() {
                         <Button size="icon" variant="ghost" className="size-7" aria-label="Remove" onClick={() => removeApplication(a.id)}><Trash2 className="size-3.5" /></Button>
                       </div>
                       <div className="flex items-center justify-between text-xs"><Badge variant="outline">{APPLICANT_LABEL[a.status]}</Badge><span className="text-muted-foreground">{new Date(a.updatedAt).toLocaleDateString()}</span></div>
+                      {a.applicant?.fullName && (
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button size="sm" variant="outline" className="h-7 w-full justify-center gap-1.5 text-xs">
+                              <FileText className="size-3.5 text-primary" /> View Submitted Form
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="sm:max-w-md">
+                            <DialogHeader>
+                              <DialogTitle>Submitted Student Application</DialogTitle>
+                              <DialogDescription>{item?.title ?? a.jobId} · {item?.company ?? ''}</DialogDescription>
+                            </DialogHeader>
+                            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                              <div><dt className="text-muted-foreground">Full Name</dt><dd className="font-medium">{a.applicant.fullName}</dd></div>
+                              <div><dt className="text-muted-foreground">Email</dt><dd className="font-medium break-all">{a.applicant.email}</dd></div>
+                              <div><dt className="text-muted-foreground">Phone</dt><dd className="font-medium">{a.applicant.phone || '—'}</dd></div>
+                              <div><dt className="text-muted-foreground">College</dt><dd className="font-medium">{a.applicant.college || '—'}</dd></div>
+                              <div><dt className="text-muted-foreground">Degree</dt><dd className="font-medium">{a.applicant.degree || '—'}{a.applicant.gradYear ? ` (${a.applicant.gradYear})` : ''}</dd></div>
+                              <div><dt className="text-muted-foreground">CGPA / %</dt><dd className="font-medium">{a.applicant.cgpa || '—'}</dd></div>
+                              <div><dt className="text-muted-foreground">Availability</dt><dd className="font-medium">{a.applicant.availability || '—'}</dd></div>
+                              <div><dt className="text-muted-foreground">Resume PDF</dt><dd className="font-medium">{a.applicant.resumeName || '—'}</dd></div>
+                            </dl>
+                            <div className="flex flex-wrap gap-3 pt-1 text-xs">
+                              {safeExternalUrl(a.applicant.portfolioUrl, true) && (
+                                <a href={safeExternalUrl(a.applicant.portfolioUrl, true)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                                  <Code2 className="size-3.5" /> GitHub / Portfolio
+                                </a>
+                              )}
+                              {a.applicant.certificateId && (
+                                <Link to={`/verify/${encodeURIComponent(a.applicant.certificateId)}`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                                  <Award className="size-3.5" /> Verified QR Cert ({a.applicant.certificateId})
+                                </Link>
+                              )}
+                            </div>
+                            {a.applicant.coverNote && (
+                              <div className="rounded-lg border bg-muted/40 p-2.5 text-xs">
+                                <p className="mb-1 font-semibold text-muted-foreground">Cover Note</p>
+                                <p className="whitespace-pre-wrap">{a.applicant.coverNote}</p>
+                              </div>
+                            )}
+                          </DialogContent>
+                        </Dialog>
+                      )}
                       {/* Keyboard / touch alternative to drag and drop */}
                       <Select value={a.status} onValueChange={(v) => moveApplication(a.id, v as AppStatus)}>
                         <SelectTrigger className="h-8 text-xs" aria-label="Move to column"><SelectValue /></SelectTrigger>

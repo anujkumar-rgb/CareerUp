@@ -52,7 +52,7 @@ try {
     assert.equal(c.internships.length, 22);
     assert.equal(c.companies.length, 40);
     assert.equal(c.courses.length, 24);
-    assert.ok(c.courses.every((cr) => cr.videoId && cr.summary && cr.lessons?.length >= 3 && cr.codeExample));
+    assert.ok(c.courses.every((cr) => cr.videoId && cr.videos?.length >= 3 && cr.summary && cr.lessons?.length >= 5 && cr.resources?.length >= 3 && cr.codeExample));
     assert.equal(c.roadmaps.length, 9);
     assert.equal(c.quizzes.length, 9);
     assert.ok(c.colleges.includes('IIT Bombay'));
@@ -80,6 +80,18 @@ try {
     assert.equal(s.roasts.length, 5);
     assert.equal(s.playbooks.length, 12);
     assert.equal(s.companies.length, 40);
+    // All seeded GitHub links point to real live repositories/profiles (zero legacy 404 placeholders)
+    const brokenGh = /github\.com\/(anujjha|riya-sharma|rohan-kulkarni|ananya-d|sneha-p|devansh-m|vikram-rao|isha-g|kabir-m|neha-c|siddharth-m|aman-v)(\/|$)/i;
+    assert.equal(s.users.find((u) => u.id === 'u-anuj').github, 'https://github.com/anujkumar-rgb');
+    assert.ok(s.users.every((u) => !brokenGh.test(u.github || '')));
+    assert.ok(s.projects.every((p) => !brokenGh.test(p.github || '')));
+    assert.ok(s.launches.every((l) => !brokenGh.test(l.repoUrl || '')));
+    assert.ok(s.roasts.every((r) => !brokenGh.test(r.portfolioUrl || '')));
+
+    // Bare GitHub username auto-normalizes to https://github.com/<username>
+    await ok('PATCH', '/users/me', { github: 'anujkumar-rgb' }, anuj);
+    const sNorm = await state();
+    assert.equal(sNorm.users.find((u) => u.id === 'u-anuj').github, 'https://github.com/anujkumar-rgb');
   });
 
   await test('register + login a new account', async () => {
@@ -122,7 +134,22 @@ try {
     await rejects(400, 'POST', '/lists/list-t001/items', { refType: 'person', refId: 'u-riya' }, anuj);
     await ok('POST', '/applications/save', { id: 'app-t0001', listId: 'list-t002', jobId: 'job-10', jobType: 'job' }, anuj);
     await rejects(400, 'POST', '/applications/save', { jobId: 'job-10', jobType: 'job' }, anuj);
-    await ok('POST', '/applications/apply', { jobId: 'job-10', jobType: 'job' }, anuj);
+    await ok('POST', '/applications/apply', {
+      jobId: 'job-10',
+      jobType: 'job',
+      applicant: {
+        fullName: 'Anuj Jha',
+        email: 'anuj@careerup.dev',
+        phone: '+91 98765 43210',
+        college: 'SRTCE, Maharashtra',
+        degree: 'B.E. Computer Engineering',
+        gradYear: 2027,
+        cgpa: '8.9/10',
+        portfolioUrl: 'anujkumar-rgb',
+        availability: 'Immediate',
+        coverNote: 'Built full-stack MERN projects and ready to contribute.',
+      },
+    }, anuj);
     await rejects(400, 'POST', '/applications/apply', { jobId: 'job-10', jobType: 'job' }, anuj);
     await rejects(404, 'POST', '/applications/apply', { jobId: 'nope', jobType: 'job' }, anuj);
     await ok('PATCH', '/applications/app-t0001', { status: 'Interview', notes: 'prep' }, anuj);
@@ -130,6 +157,9 @@ try {
     const app = s.applications.find((a) => a.jobId === 'job-10');
     assert.equal(app.status, 'Interview');
     assert.equal(app.notes, 'prep');
+    assert.equal(app.applicant?.fullName, 'Anuj Jha');
+    assert.equal(app.applicant?.phone, '+91 98765 43210');
+    assert.equal(app.applicant?.portfolioUrl, 'https://github.com/anujkumar-rgb');
     assert.ok(s.lists.find((l) => l.name === 'Saved').items.some((i) => i.refId === 'job-10'));
     await ok('DELETE', '/lists/list-t001/items?refType=person&refId=u-riya', undefined, anuj);
     s = await state();
@@ -140,7 +170,7 @@ try {
     for (const i of [0, 1, 2]) await ok('POST', `/progress/roadmaps/${encodeURIComponent('Full Stack Intern')}/steps/${i}/toggle`, {}, anuj);
     let s = await state();
     assert.deepEqual(s.roadmapProgress['u-anuj']['Full Stack Intern'], [0, 1, 2]);
-    assert.ok(s.badges['u-anuj'].includes('Full Stack Intern Â· 50%'));
+    assert.ok(s.badges['u-anuj'].includes('Full Stack Intern · 50%'));
     await rejects(400, 'POST', `/progress/roadmaps/${encodeURIComponent('Full Stack Intern')}/steps/99/toggle`, {}, anuj);
 
     const quiz = (await ok('GET', '/catalog')).quizzes.find((q) => q.skill === 'JavaScript');
@@ -262,7 +292,7 @@ try {
       id: 'roast-t001',
       title: 'Test CV Roast',
       targetRole: 'Full Stack Intern',
-      highlights: 'â€¢ Built MERN app\nâ€¢ Shipped 10 APIs',
+      highlights: '• Built MERN app\n• Shipped 10 APIs',
       portfolioUrl: 'https://example.com',
       focusAreas: ['Metrics'],
     }, anuj);
@@ -359,6 +389,14 @@ try {
     const f2 = await ok('POST', '/companies/co-google/follow', {}, anuj);
     assert.equal(f2.following, false);
 
+    // OpenAPI 3.0 spec & interactive /api/docs explorer
+    const oa = await ok('GET', '/openapi.json');
+    assert.equal(oa.openapi, '3.0.3');
+    assert.ok(oa.paths['/health'] && oa.paths['/applications/apply'] && oa.paths['/certificates/verify/{id}']);
+    const docsRes = await fetch(BASE + '/docs');
+    assert.equal(docsRes.status, 200);
+    assert.ok((await docsRes.text()).includes('CareerUp REST API'));
+
     // Socket.IO endpoint responds to Engine.IO handshake
     const sioRes = await fetch('http://localhost:5055/socket.io/?EIO=4&transport=polling');
     assert.equal(sioRes.status, 200);
@@ -401,23 +439,48 @@ try {
     assert.equal(s.agentMessages.length, 0);
   });
 
-  await test('verifiable certificates & real scannable QR code endpoints', async () => {
-    let s = await state();
-    assert.ok(s.certificates.length >= 3);
-
-    // Issue a new certificate for a required field
-    const issued = await ok('POST', '/certificates', {
-      field: 'AI/ML Engineer',
+  await test('organization-only automatic certificates & real scannable QR code endpoints', async () => {
+    // 1. Students CANNOT manually self-generate or delete official certificates (403 Forbidden)
+    await rejects(403, 'POST', '/certificates', {
+      field: 'Fake Self-Minted Track',
       category: 'Role Track',
-      skillsVerified: ['Python', 'SQL', 'PyTorch'],
+      skillsVerified: ['Python'],
       theme: 'violet',
     }, anuj);
-    assert.equal(issued.ok, true);
-    assert.ok(issued.certificate.id.startsWith('CUP-'));
-    assert.equal(issued.certificate.field, 'AI/ML Engineer');
-    const certId = issued.certificate.id;
+    await rejects(403, 'DELETE', '/certificates/CUP-2026-ANUJ01', undefined, anuj);
 
-    // Public unauthenticated verification endpoint returns full student details without leaking secrets
+    // 2. Completing a course automatically issues a signed Course Completion certificate (and is idempotent)
+    const courseDone = await ok('PUT', '/progress/courses/course-2', { status: 'completed' }, anuj);
+    assert.equal(courseDone.ok, true);
+    assert.equal(courseDone.awardedCertificate?.isNew, true);
+    assert.equal(courseDone.awardedCertificate?.certificate?.category, 'Course Completion');
+    const certId = courseDone.awardedCertificate.certificate.id;
+    assert.ok(certId.startsWith('CUP-'));
+
+    const courseAgain = await ok('PUT', '/progress/courses/course-2', { status: 'completed' }, anuj);
+    assert.equal(courseAgain.awardedCertificate?.isNew, false);
+    assert.equal(courseAgain.awardedCertificate?.certificate?.id, certId);
+
+    // 3. Earlier server-graded JavaScript quiz pass (5/5) automatically issued a Skill Mastery certificate
+    let s = await state();
+    assert.ok(s.certificates.some((c) => c.userId === 'u-anuj' && c.category === 'Skill Mastery' && c.field === 'JavaScript' && c.score === 100));
+
+    // 4. Reaching 100% on a Role Roadmap automatically issues a Role Track certificate
+    const cat = await ok('GET', '/catalog');
+    const fsMap = cat.roadmaps.find((r) => r.role === 'Full Stack Intern');
+    let roadmapAward = null;
+    for (let i = 3; i < fsMap.steps.length; i += 1) {
+      roadmapAward = await ok('POST', `/progress/roadmaps/${encodeURIComponent('Full Stack Intern')}/steps/${i}/toggle`, {}, anuj);
+    }
+    assert.equal(roadmapAward?.pct, 100);
+    assert.ok(roadmapAward?.awardedCertificate?.certificate?.field === 'Full Stack Intern');
+
+    // 5. Milestone sync endpoint returns authenticated user's earned credentials cleanly
+    const synced = await ok('POST', '/certificates/sync', {}, anuj);
+    assert.equal(synced.ok, true);
+    assert.ok(Array.isArray(synced.certificates) && synced.certificates.length >= 4);
+
+    // 6. Public unauthenticated verification endpoint returns full student details + valid panva/jose JWS without leaking secrets
     const pubRes = await fetch(`${BASE}/certificates/verify/${encodeURIComponent(certId)}`);
     assert.equal(pubRes.status, 200);
     const pub = await pubRes.json();
@@ -426,11 +489,12 @@ try {
     assert.equal(pub.cryptography.algorithm, 'JWS-HS256 (panva/jose)');
     assert.ok(pub.cryptography.fingerprint.startsWith('SHA256:'));
     assert.equal(pub.certificate.id, certId);
+    assert.equal(pub.certificate.issuer, 'CareerUp Launchpad Authority');
     assert.equal(pub.student.name, 'Anuj Jha');
     assert.ok(!('email' in pub.student) && !('passHash' in pub.student));
-    assert.ok(Array.isArray(pub.projects) && pub.badges.includes('Certified Â· AI/ML Engineer'));
+    assert.ok(Array.isArray(pub.projects) && pub.badges.includes(`Certified · ${courseDone.awardedCertificate.certificate.field}`));
 
-    // Public QR code PNG endpoints (both URL mode and offline student details mode)
+    // 7. Public QR code PNG endpoints (both URL mode and offline student details mode)
     const qrUrlRes = await fetch(`${BASE}/certificates/${encodeURIComponent(certId)}/qr.png`);
     assert.equal(qrUrlRes.status, 200);
     assert.equal(qrUrlRes.headers.get('content-type'), 'image/png');
@@ -441,15 +505,9 @@ try {
     assert.equal(qrDetailsRes.status, 200);
     assert.equal(qrDetailsRes.headers.get('content-type'), 'image/png');
 
-    // Host info endpoint for LAN phone scanning
+    // 8. Host info endpoint for LAN phone scanning
     const hostInfo = await ok('GET', '/certificates/host-info');
     assert.equal(hostInfo.port, 5055);
-
-    // Other users cannot delete Anuj's certificate; Anuj can
-    await rejects(404, 'DELETE', `/certificates/${encodeURIComponent(certId)}`, undefined, riya);
-    await ok('DELETE', `/certificates/${encodeURIComponent(certId)}`, undefined, anuj);
-    const afterDel = await fetch(`${BASE}/certificates/verify/${encodeURIComponent(certId)}`);
-    assert.equal(afterDel.status, 404);
   });
 
   await test('safeline WAF, NoSQLi/XSS/proto shield, RFC 6238 TOTP 2FA, WebAuthn & brute-force lockout', async () => {
@@ -570,6 +628,9 @@ try {
 
     // Live /auth/google cleanly returns 503 when GOOGLE_CLIENT_ID is unset (never accepts unsigned tokens)
     await rejects(503, 'POST', '/auth/google', { credential: 'forged.jwt.token.value.for.testing.only' });
+
+    // Live /auth/firebase strictly rejects forged/unsigned Firebase ID tokens with 401
+    await rejects(401, 'POST', '/auth/firebase', { idToken: 'forged.firebase.jwt.token.value.for.testing' });
 
     // Local dev Google sign-in creates a brand-new MongoDB student account & never leaks googleId
     const gNew = await ok('POST', '/auth/google/demo', {

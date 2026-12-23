@@ -47,7 +47,34 @@ export interface Endorsement { id: string; skill: string; userId: string; by: st
 export interface Project { id: string; userId: string; title: string; github: string; stack: string[]; demo: string; summary: string }
 export interface ListItem { refType: ListingKind | 'person'; refId: string }
 export interface UserList { id: string; owner: string; name: string; kind: 'people' | 'listings'; items: ListItem[]; private: true }
-export interface Application { id: string; userId: string; jobId: string; jobType: 'job' | 'internship'; status: AppStatus; updatedAt: string; notes: string; applied: boolean }
+export interface ApplicantDetails {
+  fullName: string;
+  email: string;
+  phone: string;
+  college: string;
+  degree: string;
+  gradYear?: number;
+  cgpa?: string;
+  portfolioUrl?: string;
+  resumeName?: string;
+  certificateId?: string;
+  availability?: string;
+  teamName?: string;
+  coverNote?: string;
+  submittedAt?: string;
+}
+
+export interface Application {
+  id: string;
+  userId: string;
+  jobId: string;
+  jobType: 'job' | 'internship';
+  status: AppStatus;
+  updatedAt: string;
+  notes: string;
+  applied: boolean;
+  applicant?: ApplicantDetails;
+}
 
 export interface Post { id: string; author: string; text: string; createdAt: string }
 export interface Community { id: string; name: string; topic: string; admin: string; members: string[]; baseMembers: number; description: string; posts: Post[]; tag?: 'study' }
@@ -93,7 +120,9 @@ export interface Hackathon {
   id: string; title: string; organizer: string; dates: string; status: 'Upcoming' | 'Ongoing' | 'Past';
   prize: string; url: string; mode: string; start: string; end: string;
 }
-export interface CourseLesson { title: string; body: string }
+export interface CourseLesson { title: string; body: string; practiceTask?: string }
+export interface CourseVideo { id: string; title: string; channel: string; duration: string; focus: string }
+export interface CourseResource { title: string; url: string; type: string }
 export interface Course {
   id: string;
   title: string;
@@ -106,7 +135,9 @@ export interface Course {
   videoId?: string;
   videoAuthor?: string;
   summary?: string;
+  videos?: CourseVideo[];
   lessons?: CourseLesson[];
+  resources?: CourseResource[];
   keyTakeaways?: string[];
   codeExample?: string;
 }

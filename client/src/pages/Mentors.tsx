@@ -33,7 +33,7 @@ export default function Mentors() {
           </CardContent>
         </Card>
       )}
-      <Input className="max-w-sm" placeholder="Filter by skill or collegeâ€¦" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter mentors" />
+      <Input className="max-w-sm" placeholder="Filter by skill or college…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter mentors" />
       <div className="grid gap-4 md:grid-cols-2">
         {mentors.map((m) => {
           const sent = mine.some((r) => r.mentorId === m.id);
@@ -47,7 +47,7 @@ export default function Mentors() {
                     <DialogTrigger asChild><Button size="sm" disabled={sent}>{sent ? 'Request sent' : 'Request mentorship'}</Button></DialogTrigger>
                     <DialogContent>
                       <DialogHeader><DialogTitle>Ask {m.name} to mentor you</DialogTitle><DialogDescription>Say what you want to learn.</DialogDescription></DialogHeader>
-                      <Textarea value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Hi, I would like guidance onâ€¦" aria-label="Message" />
+                      <Textarea value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Hi, I would like guidance on…" aria-label="Message" />
                       <DialogFooter><Button disabled={!msg.trim()} onClick={() => { requestMentor(m.id, msg); setMsg(''); toast('Mentorship request sent'); }}>Send request</Button></DialogFooter>
                     </DialogContent>
                   </Dialog>

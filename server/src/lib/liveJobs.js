@@ -52,9 +52,9 @@ function inferCategory(title, isIntern) {
 function formatPosted(iso) {
   if (!iso) return 'Live';
   const days = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
-  if (days === 0) return 'Today Â· Live';
-  if (days < 7) return `${days}d ago Â· Live`;
-  return `${Math.floor(days / 7)}w ago Â· Live`;
+  if (days === 0) return 'Today · Live';
+  if (days < 7) return `${days}d ago · Live`;
+  return `${Math.floor(days / 7)}w ago · Live`;
 }
 
 async function fetchBoard(company) {
@@ -112,7 +112,7 @@ async function fetchBoard(company) {
       location: loc,
       category: inferCategory(j.title, true),
       stipend: company.avgStipend || 'Competitive',
-      duration: '3â€“6 months',
+      duration: '3–6 months',
       remote: /remote/i.test(loc),
       skills,
       about: `Live internship / early-career role synced directly from ${company.name}'s official Greenhouse ATS board.`,

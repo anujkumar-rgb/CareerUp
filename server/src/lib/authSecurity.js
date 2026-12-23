@@ -1,6 +1,6 @@
 // CareerUp Cryptographic Auth, RFC 6238 TOTP 2FA, Recovery Codes, WebAuthn Passkeys,
 // Authelia-Style Brute-Force Login Lockout & panva/jose RFC 7515 JWS Certificate Signing.
-// Inspired by GitHub's top-starred security repos: authelia/authelia (30kâ˜…), panva/jose (7.9kâ˜…), yeojz/otplib (2.3kâ˜…).
+// Inspired by GitHub's top-starred security repos: authelia/authelia (30k★), panva/jose (7.9k★), yeojz/otplib (2.3k★).
 import crypto from 'node:crypto';
 import { CompactSign, compactVerify } from 'jose';
 import { config } from '../config.js';
@@ -249,7 +249,7 @@ export async function verifyCertificateJws(cert) {
       signatureValid: true,
       algorithm: 'JWS-HS256 (panva/jose)',
       fingerprint: expected.fingerprint,
-      jwsPreview: `${expected.jwsToken.slice(0, 36)}â€¦${expected.jwsToken.slice(-14)}`,
+      jwsPreview: `${expected.jwsToken.slice(0, 36)}…${expected.jwsToken.slice(-14)}`,
     };
   }
   try {
@@ -265,7 +265,7 @@ export async function verifyCertificateJws(cert) {
       signatureValid: intact,
       algorithm: 'JWS-HS256 (panva/jose)',
       fingerprint: cert.fingerprint || expected.fingerprint,
-      jwsPreview: `${cert.jwsToken.slice(0, 36)}â€¦${cert.jwsToken.slice(-14)}`,
+      jwsPreview: `${cert.jwsToken.slice(0, 36)}…${cert.jwsToken.slice(-14)}`,
     };
   } catch {
     return {

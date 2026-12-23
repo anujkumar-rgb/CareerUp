@@ -1,5 +1,5 @@
 // Interactive 3D Skill Galaxy rendered with Three.js WebGL:
-// - Drag 360Â° to orbit with inertia damping, zoom +/-, toggle auto-orbit
+// - Drag 360° to orbit with inertia damping, zoom +/-, toggle auto-orbit
 // - Raycast hover & click on live 3D skill nodes (matched vs missing vs extra)
 // - Crisp 2D screen-space projected DOM skill labels updated at 60fps without React re-renders
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -460,7 +460,7 @@ export default function SkillGraph3D({
       <div className="pointer-events-none absolute top-3 left-3 z-20 flex flex-col gap-1">
         <span className="inline-flex w-fit items-center gap-1.5 rounded-md border border-white/15 bg-slate-900/80 px-2 py-0.5 font-mono text-[10px] tracking-wider text-emerald-300 uppercase backdrop-blur-xs">
           <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
-          THREE.JS BLOOM Â· 3D SKILL TOPOLOGY
+          THREE.JS BLOOM · 3D SKILL TOPOLOGY
         </span>
         <p className="font-mono text-xs font-semibold text-white">{centerLabel}</p>
       </div>
@@ -545,7 +545,7 @@ export default function SkillGraph3D({
       {fallback && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
           <Maximize2 className="size-6 text-emerald-400" />
-          <p className="font-mono text-xs text-slate-300">WebGL context unavailable â€” showing {nodes.length} skill nodes in list below.</p>
+          <p className="font-mono text-xs text-slate-300">WebGL context unavailable — showing {nodes.length} skill nodes in list below.</p>
         </div>
       )}
 
@@ -559,7 +559,7 @@ export default function SkillGraph3D({
         <span className="rounded-md border border-white/10 bg-slate-900/80 px-2.5 py-1 text-slate-300 backdrop-blur-xs">
           {hovered
             ? `NODE: ${hovered.name.toUpperCase()} [${hovered.status.toUpperCase()}]`
-            : 'DRAG TO ORBIT Â· SCROLL ZOOM Â· CLICK NODE'}
+            : 'DRAG TO ORBIT · SCROLL ZOOM · CLICK NODE'}
         </span>
       </div>
     </div>

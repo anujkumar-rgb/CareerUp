@@ -23,7 +23,7 @@ export default function Explorer() {
 
   return (
     <>
-      <PageHeader title="Career Explorer" subtitle="Roles that fit the skills on your profile â€” orbit your top role matches in 3D" />
+      <PageHeader title="Career Explorer" subtitle="Roles that fit the skills on your profile — orbit your top role matches in 3D" />
       {me.skills.length === 0 && <p className="text-sm text-muted-foreground">Add skills to your profile to get suggestions.</p>}
 
       {current && currentGap && (
@@ -37,7 +37,7 @@ export default function Explorer() {
           </div>
           <Suspense fallback={<div className="h-[340px] rounded-xl border bg-slate-950" />}>
             <SkillGraph3D
-              centerLabel={`#${activeIdx + 1} ${current.role.name} Â· ${current.match}% Fit`}
+              centerLabel={`#${activeIdx + 1} ${current.role.name} · ${current.match}% Fit`}
               matched={currentGap.matched}
               missing={currentGap.missing}
               accent={accent}

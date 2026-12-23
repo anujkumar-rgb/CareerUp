@@ -1,8 +1,10 @@
-// Learning Hub: embedded verified YouTube video lessons + full written study guides, takeaways & code snippets (FR9).
+// Learning Hub: 72 verified YouTube video lessons (3-video playlists per course) + 5-module written study guides,
+// hands-on practice tasks, curated official sources, and working code snippets (FR9).
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Award, BookOpen, Check, CheckCircle2, Clock, Code2, Copy, ExternalLink as Ext, Play, Search, Sparkles, Video, X,
+  Award, BookOpen, Check, CheckCircle2, Clock, Code2, Copy, ExternalLink as Ext, ListVideo, Play,
+  Search, Sparkles, Terminal, Video, X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +25,7 @@ export default function Learning() {
   const [q, setQ] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
   const [videoStarted, setVideoStarted] = useState(false);
+  const [activeVideoIdx, setActiveVideoIdx] = useState(0);
   const playerRef = useRef<HTMLDivElement>(null);
 
   const selectedId = searchParams.get('course') ?? '';
@@ -30,6 +33,7 @@ export default function Learning() {
 
   useEffect(() => {
     setVideoStarted(false);
+    setActiveVideoIdx(0);
     if (activeCourse && playerRef.current) {
       playerRef.current.scrollIntoView({ block: 'start' });
     }
@@ -53,6 +57,14 @@ export default function Learning() {
       (!q || `${c.title} ${c.summary ?? ''} ${c.skills.join(' ')}`.toLowerCase().includes(q.toLowerCase())),
   );
   const done = COURSES.filter((c) => progress[c.id] === 'completed').length;
+  const totalVideos = COURSES.reduce((acc, c) => acc + (c.videos?.length ?? (c.videoId ? 1 : 0)), 0);
+
+  const activeVideos = activeCourse?.videos?.length
+    ? activeCourse.videos
+    : activeCourse?.videoId
+      ? [{ id: activeCourse.videoId, title: activeCourse.title, channel: activeCourse.videoAuthor || activeCourse.provider, duration: `${activeCourse.hours}h`, focus: 'Full Course' }]
+      : [];
+  const currentVideo = activeVideos[activeVideoIdx] ?? activeVideos[0] ?? null;
 
   const openCourse = (c: Course) => {
     setSearchParams({ course: c.id });
@@ -79,11 +91,11 @@ export default function Learning() {
   return (
     <>
       <PageHeader
-        title="Learning Hub â€” Video Lessons & Study Guides"
-        subtitle="Watch curated, verified full-length video tutorials and read structured technical notes, interview takeaways, and working code snippets right inside CareerUp."
+        title="Learning Hub — Video Lessons & Study Guides"
+        subtitle="Watch curated, verified multi-video playlists and read extended 5-module technical notes, practice tasks, official sources, and working code snippets right inside CareerUp."
         actions={
           <Badge variant="success" className="gap-1.5 font-mono text-xs">
-            <Video className="size-3.5" /> {COURSES.length} Video Courses
+            <Video className="size-3.5" /> {totalVideos} Verified Videos · {COURSES.length} Courses
           </Badge>
         }
       />
@@ -103,7 +115,7 @@ export default function Learning() {
         </CardContent>
       </Card>
 
-      {/* Active In-App Video + Written Study Guide Theater */}
+      {/* Active In-App Multi-Video + Extended 5-Module Study Guide Theater */}
       {activeCourse && (
         <div ref={playerRef} className="scroll-mt-20">
           <Card className="border-primary/35 py-0 shadow-md">
@@ -112,12 +124,12 @@ export default function Learning() {
                 <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="success" className="gap-1 font-mono text-[10px]">
-                      <Video className="size-3" /> VIDEO + STUDY GUIDE
+                      <Video className="size-3" /> {activeVideos.length} VIDEOS · {activeCourse.lessons?.length ?? 5} MODULES
                     </Badge>
                     <Badge variant="secondary" className="text-[11px]">{activeCourse.category}</Badge>
                     <Badge variant="outline" className="text-[11px]">{activeCourse.level}</Badge>
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                      <Clock className="size-3" /> {activeCourse.hours}h Â· {activeCourse.videoAuthor || activeCourse.provider}
+                      <Clock className="size-3" /> {activeCourse.hours}h · {currentVideo?.channel || activeCourse.provider}
                     </span>
                   </div>
                   <CardTitle className="text-xl font-bold">{activeCourse.title}</CardTitle>
@@ -133,15 +145,15 @@ export default function Learning() {
               </div>
             </CardHeader>
 
-            <CardContent className="grid gap-6 p-5 lg:grid-cols-[1.25fr_1fr]">
-              {/* Left: Real Embedded YouTube Player + Code Example */}
+            <CardContent className="grid gap-6 p-5 lg:grid-cols-[1.2fr_1fr]">
+              {/* Left: Active Video Player + 3-Video Playlist Switcher + Code Example + Official Sources */}
               <div className="flex flex-col gap-4">
-                {activeCourse.videoId ? (
+                {currentVideo ? (
                   videoStarted ? (
                     <iframe
-                      key={activeCourse.videoId}
-                      title={`${activeCourse.title} video lesson`}
-                      src={`https://www.youtube-nocookie.com/embed/${activeCourse.videoId}?autoplay=1&rel=0`}
+                      key={currentVideo.id}
+                      title={`${currentVideo.title} video lesson`}
+                      src={`https://www.youtube-nocookie.com/embed/${currentVideo.id}?autoplay=1&rel=0`}
                       className="block aspect-video w-full rounded-xl border bg-slate-950 shadow-sm"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                       allowFullScreen
@@ -150,20 +162,20 @@ export default function Learning() {
                     <button
                       type="button"
                       onClick={() => setVideoStarted(true)}
-                      aria-label={`Play ${activeCourse.title} video lesson`}
+                      aria-label={`Play ${currentVideo.title} video lesson`}
                       className="group relative block aspect-video w-full overflow-hidden rounded-xl border bg-slate-950 text-left shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <img
-                        src={`https://i.ytimg.com/vi/${activeCourse.videoId}/hqdefault.jpg`}
-                        alt={`${activeCourse.title} video preview`}
+                        src={`https://i.ytimg.com/vi/${currentVideo.id}/hqdefault.jpg`}
+                        alt={`${currentVideo.title} video preview`}
                         className="h-full w-full object-cover opacity-90 transition-transform duration-300 group-hover:scale-105 group-hover:opacity-100"
                       />
                       <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950/35 transition-colors group-hover:bg-slate-950/20">
                         <span className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform group-hover:scale-110">
                           <Play className="ml-1 size-7 fill-current" />
                         </span>
-                        <span className="rounded-full bg-slate-950/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur-xs">
-                          Play Video Lesson Â· {activeCourse.videoAuthor || activeCourse.provider}
+                        <span className="rounded-full bg-slate-950/85 px-3 py-1 text-xs font-semibold text-white backdrop-blur-xs">
+                          Play {currentVideo.focus} · {currentVideo.channel} ({currentVideo.duration})
                         </span>
                       </div>
                     </button>
@@ -174,40 +186,83 @@ export default function Learning() {
                   </div>
                 )}
 
+                {/* Related Video Playlist Switcher */}
+                {activeVideos.length > 1 && (
+                  <div className="flex flex-col gap-2">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-primary uppercase tracking-wide">
+                      <ListVideo className="size-3.5" /> Course Video Playlist ({activeVideos.length} Videos)
+                    </p>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      {activeVideos.map((v, idx) => {
+                        const selected = idx === activeVideoIdx;
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveVideoIdx(idx);
+                              setVideoStarted(true);
+                            }}
+                            className={`flex flex-col gap-1.5 rounded-lg border p-2 text-left transition-all ${
+                              selected ? 'border-primary bg-primary/10 ring-1 ring-primary/30' : 'bg-card hover:border-primary/50 hover:bg-muted/40'
+                            }`}
+                          >
+                            <div className="relative aspect-video w-full overflow-hidden rounded bg-slate-950">
+                              <img
+                                src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}
+                                alt={v.title}
+                                loading="lazy"
+                                className="h-full w-full object-cover opacity-90"
+                              />
+                              <span className="absolute right-1 bottom-1 rounded bg-slate-950/85 px-1 py-0.5 font-mono text-[9px] text-white">
+                                {v.duration}
+                              </span>
+                            </div>
+                            <p className="line-clamp-2 text-[11px] font-semibold leading-tight">{v.title}</p>
+                            <p className="truncate text-[10px] text-muted-foreground">{v.focus} · {v.channel}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Actions Strip */}
                 <div className="flex flex-wrap items-center gap-2">
                   {progress[activeCourse.id] === 'completed' ? (
-                    <Button size="sm" variant="secondary" onClick={() => setCourseProgress(activeCourse.id, 'started')}>
-                      <CheckCircle2 className="size-4 text-success" /> Completed
-                    </Button>
+                    <>
+                      <Button size="sm" variant="secondary" onClick={() => setCourseProgress(activeCourse.id, 'started')}>
+                        <CheckCircle2 className="size-4 text-success" /> Completed
+                      </Button>
+                      <Button size="sm" variant="outline" asChild>
+                        <Link to="/certificates">
+                          <Award className="size-4 text-primary" /> View Auto-Issued Certificate
+                        </Link>
+                      </Button>
+                    </>
                   ) : (
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setCourseProgress(activeCourse.id, 'completed');
-                        toast(`Completed "${activeCourse.title}"!`);
-                      }}
-                    >
-                      <CheckCircle2 className="size-4" /> Mark Course Completed
-                    </Button>
+                    <>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setCourseProgress(activeCourse.id, 'completed');
+                          toast(`Completed "${activeCourse.title}" — verifying & issuing official QR certificate!`);
+                        }}
+                      >
+                        <CheckCircle2 className="size-4" /> Mark Course Completed
+                      </Button>
+                      <Badge variant="outline" className="gap-1 py-1.5 text-xs text-muted-foreground">
+                        <Award className="size-3.5" /> Complete course to auto-unlock certificate
+                      </Badge>
+                    </>
                   )}
-                  <Button size="sm" variant="outline" asChild>
-                    <Link to="/certificates">
-                      <Award className="size-4" /> Claim QR Certificate
-                    </Link>
-                  </Button>
-                  {activeCourse.videoId && (
+                  {currentVideo && (
                     <Button size="sm" variant="outline" asChild>
-                      <a href={`https://www.youtube.com/watch?v=${activeCourse.videoId}`} target="_blank" rel="noopener noreferrer">
+                      <a href={`https://www.youtube.com/watch?v=${currentVideo.id}`} target="_blank" rel="noopener noreferrer">
                         <Ext className="size-3.5" /> Open on YouTube
                       </a>
                     </Button>
                   )}
-                  <Button size="sm" variant="ghost" asChild>
-                    <a href={activeCourse.url} target="_blank" rel="noopener noreferrer">
-                      <BookOpen className="size-3.5" /> Official Docs
-                    </a>
-                  </Button>
                 </div>
 
                 {/* Working Code / Command Example */}
@@ -215,7 +270,7 @@ export default function Learning() {
                   <div className="flex flex-col overflow-hidden rounded-xl border bg-slate-950 text-slate-100">
                     <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2">
                       <span className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-400">
-                        <Code2 className="size-3.5" /> Practical Example â€” {activeCourse.skills[0] || activeCourse.category}
+                        <Code2 className="size-3.5" /> Practical Example — {activeCourse.skills[0] || activeCourse.category}
                       </span>
                       <Button
                         size="sm"
@@ -232,18 +287,50 @@ export default function Learning() {
                     </pre>
                   </div>
                 )}
+
+                {/* Curated Official Sources & Reading Links */}
+                {(activeCourse.resources?.length ?? 0) > 0 && (
+                  <div className="flex flex-col gap-2 rounded-xl border bg-muted/30 p-3.5">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-primary uppercase tracking-wide">
+                      <BookOpen className="size-3.5" /> Official Sources & Practice Links
+                    </p>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      {activeCourse.resources?.map((res) => (
+                        <a
+                          key={res.url}
+                          href={res.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex flex-col gap-1 rounded-lg border bg-card p-2.5 text-xs transition-colors hover:border-primary/60 hover:bg-muted/40"
+                        >
+                          <Badge variant="outline" className="w-fit text-[9px]">{res.type}</Badge>
+                          <span className="font-semibold text-foreground">{res.title}</span>
+                          <span className="inline-flex items-center gap-1 text-[10px] text-primary">
+                            Open source <Ext className="size-2.5" />
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* Right: Written Topic Study Notes & Key Interview Takeaways */}
+              {/* Right: Extended 5-Module Written Topic Study Notes & Key Interview Takeaways */}
               <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-2.5">
                   <h3 className="flex items-center gap-1.5 text-sm font-bold text-primary uppercase tracking-wide">
-                    <BookOpen className="size-4" /> Topic Study Notes
+                    <BookOpen className="size-4" /> Extended Topic Curriculum ({activeCourse.lessons?.length ?? 0} Modules)
                   </h3>
                   {(activeCourse.lessons ?? []).map((lesson) => (
                     <div key={lesson.title} className="rounded-xl border bg-muted/35 p-3.5">
                       <p className="text-sm font-bold text-foreground">{lesson.title}</p>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{renderInlineCode(lesson.body)}</p>
+                      {lesson.practiceTask && (
+                        <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-primary/20 bg-primary/5 px-2.5 py-1.5 text-[11px] text-foreground">
+                          <Terminal className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                          <span><strong>Practice:</strong> {renderInlineCode(lesson.practiceTask)}</span>
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -278,7 +365,7 @@ export default function Learning() {
       {/* Search & Category Filters */}
       <div className="relative">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input className="pl-9" placeholder="Search courses, videos, notes, or skillsâ€¦" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search courses" />
+        <Input className="pl-9" placeholder="Search courses, videos, notes, or skills…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search courses" />
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Category filter">
         {['All', ...COURSE_CATEGORIES].map((c) => (
@@ -293,15 +380,15 @@ export default function Learning() {
         {list.map((c) => {
           const status = progress[c.id];
           const isPlaying = activeCourse?.id === c.id;
+          const vidCount = c.videos?.length ?? (c.videoId ? 1 : 0);
           return (
             <Card key={c.id} className={isPlaying ? 'border-primary ring-2 ring-primary/20' : ''}>
               <CardContent className="flex h-full flex-col gap-3">
-                {/* Video Thumbnail Preview with Play Overlay */}
                 <button
                   type="button"
                   onClick={() => openCourse(c)}
                   className="group relative aspect-video w-full overflow-hidden rounded-lg border bg-slate-950 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label={`Watch ${c.title} video and study guide`}
+                  aria-label={`Watch ${c.title} videos and study guide`}
                 >
                   {c.videoId ? (
                     <img
@@ -321,7 +408,7 @@ export default function Learning() {
                     </span>
                   </div>
                   <span className="absolute right-2 bottom-2 rounded bg-slate-950/85 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                    {c.hours}h Â· {c.lessons?.length ?? 3} notes
+                    {vidCount} videos · {c.lessons?.length ?? 5} modules
                   </span>
                   {c.videoAuthor && (
                     <span className="absolute top-2 left-2 rounded bg-slate-950/80 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
@@ -332,7 +419,7 @@ export default function Learning() {
 
                 <div className="flex-1">
                   <p className="font-semibold leading-snug">{c.title}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{c.provider} Â· {c.level} Â· {c.category}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{c.provider} · {c.level} · {c.category}</p>
                   {c.summary && (
                     <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                       {c.summary}
@@ -345,7 +432,7 @@ export default function Learning() {
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <Button size="sm" onClick={() => openCourse(c)}>
-                    <Play className="size-3.5" /> {isPlaying ? 'Watching' : status ? 'Resume Video' : 'Watch & Study'}
+                    <Play className="size-3.5" /> {isPlaying ? 'Watching' : status ? 'Resume Course' : 'Watch & Study'}
                   </Button>
                   {status === 'completed' ? (
                     <Button size="sm" variant="secondary" onClick={() => setCourseProgress(c.id, 'started')}>

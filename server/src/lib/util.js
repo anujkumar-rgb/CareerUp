@@ -27,6 +27,25 @@ export const strArr = (v, limit = 50, max = 100) =>
   Array.isArray(v) ? v.map((x) => str(x, max)).filter(Boolean).slice(0, limit) : [];
 export const oneOf = (v, allowed, fallback) => (allowed.includes(v) ? v : fallback);
 
+/** Normalizes user-entered URLs (e.g. `github.com/user`, `@user`, or `user/repo`) so links never 404 as relative paths. */
+export function normalizeExternalUrl(v, { github = false, max = 300 } = {}) {
+  let raw = str(v, max);
+  if (!raw) return '';
+  if (/^(javascript|data|vbscript):/i.test(raw)) return '';
+  if (github) {
+    const clean = raw.replace(/^@+/, '');
+    if (/^[a-z0-9](?:[a-z0-9-]{0,38})(?:\/[a-z0-9._-]+)?$/i.test(clean)) {
+      return `https://github.com/${clean}`.slice(0, max);
+    }
+    if (/^(www\.)?github\.com\//i.test(clean)) {
+      return `https://${clean.replace(/^www\./i, '')}`.slice(0, max);
+    }
+  }
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(raw)) return `https://${raw}`.slice(0, max);
+  return raw;
+}
+
 /** Mongo lean doc -> client JSON: _id becomes id. */
 export const out = (doc) => {
   if (!doc) return doc;

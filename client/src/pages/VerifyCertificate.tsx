@@ -1,4 +1,4 @@
-// Public QR Verification Landing Page (/verify/:id) â€” works completely logged-out for recruiters & phone scanners!
+// Public QR Verification Landing Page (/verify/:id) — works completely logged-out for recruiters & phone scanners!
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -15,6 +15,7 @@ import { initials } from '@/components/common';
 import CertificatePreview from '@/components/CertificatePreview';
 import { useToast } from '@/components/ui/toaster';
 import { api, errorMessage } from '@/lib/api';
+import { safeExternalUrl } from '@/lib/sanitize';
 import {
   buildVerifyUrl, downloadCertificatePdf, downloadCertificatePng, formatCertDate, generateQrDataUrl,
 } from '@/lib/certificate';
@@ -252,10 +253,10 @@ export default function VerifyCertificate() {
                       <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span>{data.student.college || data.certificate.college}</span>
                         {(data.student.degree || data.certificate.degree) && (
-                          <span>Â· {data.student.degree || data.certificate.degree} (Class of {data.student.gradYear || data.certificate.gradYear})</span>
+                          <span>· {data.student.degree || data.certificate.degree} (Class of {data.student.gradYear || data.certificate.gradYear})</span>
                         )}
                         {data.student.location && (
-                          <span className="inline-flex items-center gap-0.5">Â· <MapPin className="size-3" /> {data.student.location}</span>
+                          <span className="inline-flex items-center gap-0.5">· <MapPin className="size-3" /> {data.student.location}</span>
                         )}
                       </p>
                     </div>
@@ -292,9 +293,9 @@ export default function VerifyCertificate() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 border-t pt-3 text-xs">
-                    {data.student.github && (
+                    {safeExternalUrl(data.student.github, true) && (
                       <a
-                        href={data.student.github}
+                        href={safeExternalUrl(data.student.github, true)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
@@ -390,8 +391,8 @@ export default function VerifyCertificate() {
                         {p.stack.map((s) => <Badge key={s} variant="secondary" className="text-[10px]">{s}</Badge>)}
                       </div>
                       <div className="mt-1 flex gap-3 text-xs">
-                        {p.github && <a href={p.github} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">GitHub</a>}
-                        {p.demo && <a href={p.demo} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Live Demo</a>}
+                        {safeExternalUrl(p.github, true) && <a href={safeExternalUrl(p.github, true)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">GitHub</a>}
+                        {safeExternalUrl(p.demo) && <a href={safeExternalUrl(p.demo)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Live Demo</a>}
                       </div>
                     </div>
                   ))}
@@ -405,6 +406,12 @@ export default function VerifyCertificate() {
                       <div className="mt-1 flex flex-wrap gap-1">
                         {l.techStack.map((s) => <Badge key={s} variant="secondary" className="text-[10px]">{s}</Badge>)}
                       </div>
+                      {(safeExternalUrl(l.repoUrl, true) || safeExternalUrl(l.liveUrl)) && (
+                        <div className="mt-1 flex gap-3 text-xs">
+                          {safeExternalUrl(l.repoUrl, true) && <a href={safeExternalUrl(l.repoUrl, true)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">GitHub</a>}
+                          {safeExternalUrl(l.liveUrl) && <a href={safeExternalUrl(l.liveUrl)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Live</a>}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </CardContent>

@@ -30,7 +30,7 @@ export default function Referrals() {
       <Tabs defaultValue="mine">
         <TabsList><TabsTrigger value="mine">My requests</TabsTrigger><TabsTrigger value="incoming">Requests to me</TabsTrigger><TabsTrigger value="post">Post an opportunity</TabsTrigger></TabsList>
         <TabsContent value="mine" className="flex flex-col gap-3">
-          {sent.length === 0 && <EmptyState title="No referral requests yet" hint="Open any job and choose â€œAsk an alumnus for a referralâ€." action={<Button asChild><Link to="/jobs">Browse jobs</Link></Button>} />}
+          {sent.length === 0 && <EmptyState title="No referral requests yet" hint="Open any job and choose “Ask an alumnus for a referral”." action={<Button asChild><Link to="/jobs">Browse jobs</Link></Button>} />}
           {sent.map((r) => <Card key={r.id}><CardContent className="flex items-center gap-3"><div className="flex-1"><p className="font-medium">{title(r.jobId)}</p><p className="text-sm text-muted-foreground">Asked {userById(r.alumnusId)?.name}</p></div><Badge variant={r.status === 'Accepted' ? 'success' : r.status === 'Declined' ? 'destructive' : 'secondary'}>{r.status}</Badge></CardContent></Card>)}
         </TabsContent>
         <TabsContent value="incoming" className="flex flex-col gap-3">
@@ -44,7 +44,7 @@ export default function Referrals() {
         </TabsContent>
         <TabsContent value="post">
           {!canPost ? (
-            <Alert><AlertTitle>Alumni and seniors only</AlertTitle><AlertDescription>Turn on â€œI am an alumnus or seniorâ€ in <Link className="text-primary underline" to="/settings">Settings</Link> to post jobs and internships for your college.</AlertDescription></Alert>
+            <Alert><AlertTitle>Alumni and seniors only</AlertTitle><AlertDescription>Turn on “I am an alumnus or senior” in <Link className="text-primary underline" to="/settings">Settings</Link> to post jobs and internships for your college.</AlertDescription></Alert>
           ) : (
             <Card>
               <CardHeader><CardTitle>Post an opportunity</CardTitle><CardDescription>Appears in Jobs / Internships and Campus Mode. Saved-search alerts fire for matching users.</CardDescription></CardHeader>

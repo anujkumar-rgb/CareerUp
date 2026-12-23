@@ -45,7 +45,7 @@ export default function JobDetails({ type }: { type: 'job' | 'internship' }) {
               <CompanyLogo name={item.company} className="size-16" />
               <div className="min-w-0 flex-1">
                 <h1 className="text-2xl font-bold">{item.title}</h1>
-                <p className="text-muted-foreground">{item.company} Â· <MapPin className="inline size-3" /> {item.location}</p>
+                <p className="text-muted-foreground">{item.company} · <MapPin className="inline size-3" /> {item.location}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {'type' in item ? <Badge variant="secondary">{item.type}</Badge> : <Badge variant="secondary">{item.duration}</Badge>}
                   {'stipend' in item && <Badge variant="outline">Stipend {item.stipend}</Badge>}
@@ -86,7 +86,7 @@ export default function JobDetails({ type }: { type: 'job' | 'internship' }) {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">Resume-to-Job Match <MatchBadge percent={km.percent} /></CardTitle>
-              <CardDescription>Rule-based: matched keywords Ã· job keywords. Your profile skills are compared with this listing.</CardDescription>
+              <CardDescription>Rule-based: matched keywords ÷ job keywords. Your profile skills are compared with this listing.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <Progress value={km.percent} aria-label="Match percentage" />
@@ -116,7 +116,7 @@ export default function JobDetails({ type }: { type: 'job' | 'internship' }) {
                       <Badge variant="outline">{pb.difficulty}</Badge>
                       <Badge variant="secondary">{pb.outcome}</Badge>
                     </div>
-                    {pb.rounds.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Rounds: {pb.rounds.join(' â†’ ')}</p>}
+                    {pb.rounds.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Rounds: {pb.rounds.join(' → ')}</p>}
                     <p className="mt-1.5 text-xs">{pb.tips}</p>
                   </div>
                 ))}

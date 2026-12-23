@@ -128,12 +128,53 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+    --scrollbar-thumb: oklch(0.68 0.02 180);
+    --scrollbar-track: oklch(0.96 0.006 165);
+  }
+  .dark {
+    color-scheme: dark;
+    --scrollbar-thumb: oklch(0.45 0.025 205);
+    --scrollbar-track: oklch(0.16 0.018 210);
+  }
   * {
     @apply border-border outline-ring/50;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    scrollbar-width: auto;
+  }
+  html {
+    accent-color: var(--primary);
+    scroll-behavior: smooth;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 26%, transparent);
+    color: var(--foreground);
   }
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  input:not(input[type='range']):user-invalid,
+  textarea:user-invalid {
+    border-color: var(--destructive);
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
   }
 }
 

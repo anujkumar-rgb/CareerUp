@@ -4,14 +4,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { OAuth2Client } from 'google-auth-library';
 import QRCode from 'qrcode';
 import * as M from '../models/index.js';
 import { config } from '../config.js';
 import { requireAuth, signToken } from '../middleware/auth.js';
 import { buildState } from '../lib/state.js';
-import { ah, bad, forbidden, HttpError, newId, notFound, oneOf, out, str, strArr } from '../lib/util.js';
-import { googleAuthSchema, googleDemoAuthSchema, loginSchema, registerSchema, validate } from '../lib/schemas.js';
+import { ah, bad, forbidden, HttpError, newId, normalizeExternalUrl, notFound, oneOf, out, str, strArr } from '../lib/util.js';
+import { firebaseAuthSchema, googleAuthSchema, googleDemoAuthSchema, loginSchema, registerSchema, validate } from '../lib/schemas.js';
 import { avatarUpload, RESUMES_DIR, resumeUpload } from '../lib/uploads.js';
 import { emitSync } from '../lib/realtime.js';
 import { getClientIp, getWafTelemetry } from '../lib/waf.js';
@@ -158,7 +159,7 @@ async function completeGoogleSignIn(req, res, { sub, email, name, picture, colle
       authProvider: 'google',
       avatarUrl: picture || undefined,
       college: str(college, 150) || 'SRTCE, Maharashtra',
-      headline: 'Student Builder Â· Signed in with Google',
+      headline: 'Student Builder · Signed in with Google',
       targetRole: str(targetRole, 100) || 'Full Stack Intern',
       gradYear: gradYear || new Date().getFullYear() + 1,
       openToInternships: true,
@@ -216,6 +217,38 @@ router.post('/auth/google', validate(googleAuthSchema), ah(async (req, res) => {
     email: payload.email,
     name: payload.name || payload.email.split('@')[0],
     picture: payload.picture || '',
+    college: req.body.college,
+    targetRole: req.body.targetRole,
+    gradYear: req.body.gradYear,
+  });
+}));
+
+const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'careerup-launchpad-anuj';
+const FIREBASE_JWKS = createRemoteJWKSet(
+  new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'),
+);
+
+router.post('/auth/firebase', validate(firebaseAuthSchema), ah(async (req, res) => {
+  let payload;
+  try {
+    const verified = await jwtVerify(req.body.idToken, FIREBASE_JWKS, {
+      issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
+      audience: FIREBASE_PROJECT_ID,
+    });
+    payload = verified.payload;
+  } catch {
+    throw new HttpError(401, 'Invalid or expired Firebase ID token.');
+  }
+  const email = typeof payload?.email === 'string' ? payload.email : '';
+  const sub = typeof payload?.sub === 'string' ? payload.sub : '';
+  if (!sub || !email) {
+    throw new HttpError(401, 'Firebase account must include a verified email address.');
+  }
+  return completeGoogleSignIn(req, res, {
+    sub: `firebase:${sub}`,
+    email,
+    name: (typeof payload.name === 'string' && payload.name) || email.split('@')[0],
+    picture: typeof payload.picture === 'string' ? payload.picture : '',
     college: req.body.college,
     targetRole: req.body.targetRole,
     gradYear: req.body.gradYear,
@@ -284,6 +317,7 @@ router.patch('/users/me', ah(async (req, res) => {
   const unset = {};
   const text = { name: 100, college: 150, headline: 200, location: 120, degree: 150, about: 3000, github: 300, resumeName: 200, targetRole: 100 };
   for (const [k, max] of Object.entries(text)) if (k in b) set[k] = str(b[k], max);
+  if ('github' in set) set.github = normalizeExternalUrl(set.github, { github: true, max: 300 });
   if ('name' in set && !set.name) throw bad('Name is required.');
   if ('gradYear' in b) set.gradYear = Math.min(2100, Math.max(1950, Math.trunc(Number(b.gradYear)) || req.me.gradYear));
   if ('privacy' in b) set.privacy = oneOf(b.privacy, PRIVACY, 'everyone');

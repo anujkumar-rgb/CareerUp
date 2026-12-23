@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { EmptyState, PageHeader, UserAvatar, UserLink } from '@/components/common';
 import { useToast } from '@/components/ui/toaster';
+import { safeExternalUrl } from '@/lib/sanitize';
 import { useStore } from '@/store';
 import type { Launch, LaunchCategory, LaunchCommentKind, LaunchLookingFor } from '@/data/types';
 
@@ -109,10 +110,10 @@ function LaunchDialog() {
           </div>
           <Field><FieldLabel htmlFor="l-stack">Tech stack (comma separated)</FieldLabel><Input id="l-stack" placeholder="React, Node.js, MongoDB" value={f.techStack} onChange={(e) => setF({ ...f, techStack: e.target.value })} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field><FieldLabel htmlFor="l-live">Live URL (optional)</FieldLabel><Input id="l-live" placeholder="https://â€¦" value={f.liveUrl} onChange={(e) => setF({ ...f, liveUrl: e.target.value })} /></Field>
-            <Field><FieldLabel htmlFor="l-repo">GitHub repo (optional)</FieldLabel><Input id="l-repo" placeholder="https://github.com/â€¦" value={f.repoUrl} onChange={(e) => setF({ ...f, repoUrl: e.target.value })} /></Field>
+            <Field><FieldLabel htmlFor="l-live">Live URL (optional)</FieldLabel><Input id="l-live" placeholder="https://…" value={f.liveUrl} onChange={(e) => setF({ ...f, liveUrl: e.target.value })} /></Field>
+            <Field><FieldLabel htmlFor="l-repo">GitHub repo (optional)</FieldLabel><Input id="l-repo" placeholder="https://github.com/…" value={f.repoUrl} onChange={(e) => setF({ ...f, repoUrl: e.target.value })} /></Field>
           </div>
-          <Field><FieldLabel htmlFor="l-log">Build log</FieldLabel><Textarea id="l-log" rows={4} placeholder="Share key architecture choices, trade-offs, or what broke along the wayâ€¦" value={f.buildLog} onChange={(e) => setF({ ...f, buildLog: e.target.value })} /></Field>
+          <Field><FieldLabel htmlFor="l-log">Build log</FieldLabel><Textarea id="l-log" rows={4} placeholder="Share key architecture choices, trade-offs, or what broke along the way…" value={f.buildLog} onChange={(e) => setF({ ...f, buildLog: e.target.value })} /></Field>
         </FieldGroup>
         <DialogFooter>
           <Button disabled={!f.title.trim() || !f.tagline.trim() || !f.buildLog.trim()} onClick={submit}><Rocket /> Launch Now</Button>
@@ -155,7 +156,7 @@ function ReviewDialog({ launch }: { launch: Launch }) {
               <Button key={k} type="button" size="sm" variant={kind === k ? 'default' : 'outline'} className="rounded-full" onClick={() => setKind(k)}>{k}</Button>
             ))}
           </div>
-          <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={`Leave constructive ${kind.toLowerCase()}â€¦`} aria-label="Review feedback" />
+          <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={`Leave constructive ${kind.toLowerCase()}…`} aria-label="Review feedback" />
           <Button size="sm" className="w-fit" disabled={!text.trim()} onClick={submit}>Post {kind}</Button>
         </div>
         <div className="flex flex-col gap-2.5 pt-2">
@@ -213,7 +214,7 @@ export default function Launchpad() {
       />
 
       <div className="grid gap-3 md:grid-cols-[1fr_180px_180px]">
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search builds, stacks, or makersâ€¦" aria-label="Search launches" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search builds, stacks, or makers…" aria-label="Search launches" />
         <Select value={scope} onValueChange={setScope}>
           <SelectTrigger aria-label="Scope filter"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -265,7 +266,7 @@ export default function Launchpad() {
                         aria-pressed={boosted}
                         aria-label={`Boost ${ship.title}`}
                       >
-                        <Rocket className="size-4" /> Boost Â· {ship.upvotes.length}
+                        <Rocket className="size-4" /> Boost · {ship.upvotes.length}
                       </Button>
                     </motion.div>
                   </div>
@@ -286,14 +287,14 @@ export default function Launchpad() {
 
                   <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3">
                     <ReviewDialog launch={ship} />
-                    {ship.liveUrl && (
+                    {safeExternalUrl(ship.liveUrl) && (
                       <Button size="sm" variant="ghost" asChild>
-                        <a href={ship.liveUrl} target="_blank" rel="noopener noreferrer"><ExtIcon /> Live</a>
+                        <a href={safeExternalUrl(ship.liveUrl)} target="_blank" rel="noopener noreferrer"><ExtIcon /> Live</a>
                       </Button>
                     )}
-                    {ship.repoUrl && (
+                    {safeExternalUrl(ship.repoUrl, true) && (
                       <Button size="sm" variant="ghost" asChild>
-                        <a href={ship.repoUrl} target="_blank" rel="noopener noreferrer"><Code2 /> Code</a>
+                        <a href={safeExternalUrl(ship.repoUrl, true)} target="_blank" rel="noopener noreferrer"><Code2 /> Code</a>
                       </Button>
                     )}
                     {isOwner && (

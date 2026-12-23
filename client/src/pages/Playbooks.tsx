@@ -128,7 +128,7 @@ export default function Playbooks() {
       />
 
       <div className="grid gap-3 md:grid-cols-[1fr_160px_160px_auto]">
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search company, role or questionâ€¦" aria-label="Search playbooks" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search company, role or question…" aria-label="Search playbooks" />
         <Select value={kind} onValueChange={setKind}>
           <SelectTrigger aria-label="Role type"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="All">All types</SelectItem><SelectItem value="Internship">Internship</SelectItem><SelectItem value="Full-Time">Full-Time</SelectItem></SelectContent>
@@ -154,12 +154,12 @@ export default function Playbooks() {
                     <CompanyLogo name={pb.company} className="size-12" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-bold">{pb.company} Â· {pb.role}</h2>
+                        <h2 className="text-lg font-bold">{pb.company} · {pb.role}</h2>
                         <Badge variant="secondary">{pb.kind}</Badge>
                         <Badge variant={pb.difficulty === 'Hard' ? 'destructive' : pb.difficulty === 'Medium' ? 'warning' : 'success'}>{pb.difficulty}</Badge>
                         <Badge variant="outline">{pb.outcome}</Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground">Shared by <UserLink user={author} /> Â· {pb.college}</p>
+                      <p className="text-xs text-muted-foreground">Shared by <UserLink user={author} /> · {pb.college}</p>
                     </div>
                     <Button size="sm" variant={liked ? 'default' : 'outline'} onClick={() => togglePlaybookHelpful(pb.id)} aria-pressed={liked}>
                       <ThumbsUp className="size-3.5" /> Helpful ({pb.helpful.length})
@@ -174,7 +174,7 @@ export default function Playbooks() {
                             <span className="flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{i + 1}</span>
                             {round}
                           </span>
-                          {i < pb.rounds.length - 1 && <span className="text-muted-foreground">â†’</span>}
+                          {i < pb.rounds.length - 1 && <span className="text-muted-foreground">→</span>}
                         </div>
                       ))}
                     </div>

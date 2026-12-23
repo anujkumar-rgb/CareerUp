@@ -25,7 +25,7 @@ export default function Lists() {
       case 'job': { const j = allJobs.find((x) => x.id === i.refId); return { title: j?.title ?? 'Removed listing', sub: j?.company ?? '', to: `/jobs/${i.refId}` }; }
       case 'internship': { const j = allInternships.find((x) => x.id === i.refId); return { title: j?.title ?? 'Removed listing', sub: j?.company ?? '', to: `/internships/${i.refId}` }; }
       case 'hackathon': { const h = HACKATHONS.find((x) => x.id === i.refId); return { title: h?.title ?? 'Removed', sub: h?.organizer ?? '', to: '/hackathons' }; }
-      default: { const c = COURSES.find((x) => x.id === i.refId); return { title: c?.title ?? 'Removed', sub: c?.provider ?? '', to: '/learning' }; }
+      default: { const c = COURSES.find((x) => x.id === i.refId); return { title: c?.title ?? 'Removed', sub: c?.provider ?? '', to: `/learning?course=${encodeURIComponent(i.refId)}` }; }
     }
   };
 
@@ -33,16 +33,16 @@ export default function Lists() {
     <>
       <PageHeader title="My Lists" subtitle="Private lists that only you can see" />
       <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><Lock className="size-4" /> New list</CardTitle><CardDescription>For example â€œMentorsâ€, â€œRecruitersâ€ (people) or â€œInterestedâ€ (listings).</CardDescription></CardHeader>
+        <CardHeader><CardTitle className="flex items-center gap-2"><Lock className="size-4" /> New list</CardTitle><CardDescription>For example “Mentors”, “Recruiters” (people) or “Interested” (listings).</CardDescription></CardHeader>
         <CardContent className="flex flex-wrap items-end gap-3">
           <Field className="w-60"><FieldLabel htmlFor="ln">List name</FieldLabel><Input id="ln" value={name} onChange={(e) => setName(e.target.value)} /></Field>
           <Field className="w-48"><FieldLabel>Holds</FieldLabel>
-            <Select value={kind} onValueChange={(v) => setKind(v as 'people' | 'listings')}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="listings">Jobs, internships, coursesâ€¦</SelectItem><SelectItem value="people">People</SelectItem></SelectContent></Select>
+            <Select value={kind} onValueChange={(v) => setKind(v as 'people' | 'listings')}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="listings">Jobs, internships, courses…</SelectItem><SelectItem value="people">People</SelectItem></SelectContent></Select>
           </Field>
           <Button disabled={!name.trim()} onClick={() => { const l = createList(name, kind); if (l) setActive(l.id); setName(''); }}><Plus /> Create list</Button>
         </CardContent>
       </Card>
-      {myLists.length === 0 ? <EmptyState title="No lists yet" hint="Create one above, or use â€œAdd to listâ€ on any job, course or person." /> : (
+      {myLists.length === 0 ? <EmptyState title="No lists yet" hint="Create one above, or use “Add to list” on any job, course or person." /> : (
         <div className="grid gap-4 md:grid-cols-[240px_1fr]">
           <ul className="flex flex-col gap-1" aria-label="Your lists">
             {myLists.map((l) => (
@@ -51,7 +51,7 @@ export default function Lists() {
           </ul>
           {current && (
             <Card>
-              <CardHeader><CardTitle className="flex items-center justify-between">{current.name}<Button variant="ghost" size="sm" onClick={() => { deleteList(current.id); setActive(''); }}><Trash2 /> Delete list</Button></CardTitle><CardDescription>{current.kind === 'people' ? 'People' : 'Listings'} Â· private to you</CardDescription></CardHeader>
+              <CardHeader><CardTitle className="flex items-center justify-between">{current.name}<Button variant="ghost" size="sm" onClick={() => { deleteList(current.id); setActive(''); }}><Trash2 /> Delete list</Button></CardTitle><CardDescription>{current.kind === 'people' ? 'People' : 'Listings'} · private to you</CardDescription></CardHeader>
               <CardContent className="flex flex-col gap-2">
                 {current.items.length === 0 && <p className="text-sm text-muted-foreground">This list is empty.</p>}
                 {current.items.map((i) => {

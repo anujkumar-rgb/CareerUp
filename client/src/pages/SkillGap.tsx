@@ -41,7 +41,7 @@ export default function SkillGap() {
               <SelectTrigger aria-label="Target role"><SelectValue /></SelectTrigger>
               <SelectContent>{ROLES.map((r) => <SelectItem key={r.name} value={r.name}>{r.name}</SelectItem>)}</SelectContent>
             </Select>
-            <FieldDescription>Rule: missing = role skills âˆ’ your profile skills. Match = matched Ã· role skills Ã— 100.</FieldDescription>
+            <FieldDescription>Rule: missing = role skills − your profile skills. Match = matched ÷ role skills × 100.</FieldDescription>
           </Field>
           <div>
             <p className="mb-2 text-sm font-medium">Role match: {gap.match}%</p>
@@ -53,7 +53,7 @@ export default function SkillGap() {
       {/* Interactive Three.js 3D Skill Galaxy */}
       <Suspense fallback={<div className="h-[380px] rounded-xl border bg-slate-950" />}>
         <SkillGraph3D
-          centerLabel={`${target.name} Â· ${gap.match}% Match`}
+          centerLabel={`${target.name} · ${gap.match}% Match`}
           matched={gap.matched}
           missing={gap.missing}
           extra={extraSkills}
@@ -90,7 +90,7 @@ export default function SkillGap() {
                 onClick={() => {
                   addSkill(selected.skill);
                   setSelected({ skill: selected.skill, status: 'matched' });
-                  toast(`Added ${selected.skill} to your profile â€” 3D node updated!`);
+                  toast(`Added ${selected.skill} to your profile — 3D node updated!`);
                 }}
               >
                 <Plus /> Mark as Mastered

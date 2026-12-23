@@ -38,7 +38,7 @@ export default function CertificatePreview({ cert, qrDataUrl, verifyUrl, qrCapti
             </span>
             <div>
               <p className="text-[11px] font-bold tracking-[0.16em] uppercase" style={{ color: pal.accent }}>
-                CareerUp Launchpad Â· Official Credential
+                CareerUp Launchpad · Official Credential
               </p>
               <p className="text-[11px]" style={{ color: pal.mutedText }}>
                 Cryptographically Indexed in MongoDB
@@ -69,7 +69,7 @@ export default function CertificatePreview({ cert, qrDataUrl, verifyUrl, qrCapti
               <p className="mt-0.5 text-xs sm:text-sm" style={{ color: pal.mutedText }}>
                 {[cert.college, cert.degree ? `${cert.degree} (Class of ${cert.gradYear})` : '', cert.headline]
                   .filter(Boolean)
-                  .join(' Â· ')}
+                  .join(' · ')}
               </p>
             </div>
 
@@ -97,7 +97,7 @@ export default function CertificatePreview({ cert, qrDataUrl, verifyUrl, qrCapti
                   className="rounded-full px-2.5 py-0.5"
                   style={{ backgroundColor: pal.badgeBg, color: pal.badgeText, border: `1px solid ${pal.borderInner}66` }}
                 >
-                  {cert.projectsCount} Projects Â· {cert.badgesCount} Badges
+                  {cert.projectsCount} Projects · {cert.badgesCount} Badges
                 </span>
               </div>
             </div>

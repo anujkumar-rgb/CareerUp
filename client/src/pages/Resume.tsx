@@ -63,7 +63,7 @@ export default function Resume() {
       <PageHeader title="Resume & Profile Strength" subtitle="Generate a one-page PDF from your profile. It is created in your browser and never uploaded." actions={<Button onClick={() => { buildPdf(me, projects).save(`${me.name.replace(/\s+/g, '_')}_Resume.pdf`); toast('Resume downloaded'); }}><Download /> Download Resume</Button>} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle>Profile Strength: {score}%</CardTitle><CardDescription>Documented rule: photo 10, headline 10, about 10, â‰¥5 skills 20, â‰¥2 projects 20, experience 10, achievements 10, GitHub 10.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>Profile Strength: {score}%</CardTitle><CardDescription>Documented rule: photo 10, headline 10, about 10, ≥5 skills 20, ≥2 projects 20, experience 10, achievements 10, GitHub 10.</CardDescription></CardHeader>
           <CardContent className="flex flex-col gap-4">
             <Progress value={score} aria-label="Profile strength" className="h-3" />
             <ul className="flex flex-col gap-2">
@@ -83,11 +83,11 @@ export default function Resume() {
             <div className="flex flex-col gap-2 rounded-lg border bg-background p-5 text-sm">
               <p className="text-xl font-bold">{me.name}</p>
               <p>{me.headline}</p>
-              <p className="text-xs text-muted-foreground">{[me.email, me.location].filter(Boolean).join(' Â· ')}</p>
+              <p className="text-xs text-muted-foreground">{[me.email, me.location].filter(Boolean).join(' · ')}</p>
               {me.about && <><p className="mt-2 text-xs font-semibold uppercase">Summary</p><p>{me.about}</p></>}
-              <p className="mt-2 text-xs font-semibold uppercase">Skills</p><p>{me.skills.join(', ') || 'â€”'}</p>
+              <p className="mt-2 text-xs font-semibold uppercase">Skills</p><p>{me.skills.join(', ') || '—'}</p>
               <p className="mt-2 text-xs font-semibold uppercase">Projects</p>
-              {projects.length === 0 ? <p>â€”</p> : projects.map((p) => <p key={p.id}><strong>{p.title}</strong> â€” {p.stack.join(', ')}</p>)}
+              {projects.length === 0 ? <p>—</p> : projects.map((p) => <p key={p.id}><strong>{p.title}</strong> — {p.stack.join(', ')}</p>)}
             </div>
           </CardContent>
         </Card>

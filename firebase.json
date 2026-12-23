@@ -1,0 +1,16 @@
+{
+  "auth": {
+    "providers": {
+      "anonymous": false,
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "CareerUp Launchpad",
+        "supportEmail": "anujkumarjha1508@gmail.com",
+        "authorizedRedirectUris": [
+          "https://careerup-launchpad-anuj.firebaseapp.com/__/auth/handler",
+          "http://localhost:5000"
+        ]
+      }
+    }
+  }
+}

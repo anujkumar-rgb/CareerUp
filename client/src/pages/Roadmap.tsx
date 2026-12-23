@@ -34,8 +34,19 @@ export default function Roadmap() {
         <CardContent className="flex flex-col gap-3">
           <div className="flex items-center justify-between"><p className="font-medium">Progress: {pct}%</p><p className="text-sm text-muted-foreground">{done.length} of {map.steps.length} steps</p></div>
           <Progress value={pct} aria-label="Roadmap progress" />
-          <div className="flex flex-wrap gap-2">
-            {ROADMAP_MILESTONES.map((m) => <Badge key={m} variant={pct >= m ? 'success' : 'outline'}><Award /> {m}% badge</Badge>)}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-2">
+              {ROADMAP_MILESTONES.map((m) => (
+                <Badge key={m} variant={pct >= m ? 'success' : 'outline'}>
+                  <Award /> {m}% {m === 100 ? 'Certificate Auto-Issued' : 'badge'}
+                </Badge>
+              ))}
+            </div>
+            {pct === 100 && (
+              <Button size="sm" asChild>
+                <Link to="/certificates"><Award className="size-4" /> View Role Certificate</Link>
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

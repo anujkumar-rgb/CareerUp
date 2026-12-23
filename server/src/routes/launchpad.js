@@ -7,15 +7,15 @@ import { Router } from 'express';
 import QRCode from 'qrcode';
 import * as M from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
-import { ah, bad, forbidden, newId, notFound, notify, out } from '../lib/util.js';
+import { ah, bad, forbidden, newId, normalizeExternalUrl, notFound, notify, out } from '../lib/util.js';
 import { emitSync } from '../lib/realtime.js';
 import { syncLiveJobs } from '../lib/liveJobs.js';
 import { getAgentStatus, runCareerAgent } from '../lib/agent.js';
-import { signCertificateJws, verifyCertificateJws } from '../lib/authSecurity.js';
+import { verifyCertificateJws } from '../lib/authSecurity.js';
+import { syncEarnedCertificatesForUser } from '../lib/certificates.js';
 import {
   agentChatSchema,
   completeMockSchema,
-  createCertificateSchema,
   createLaunchSchema,
   createMockSchema,
   createPlaybookSchema,
@@ -162,8 +162,8 @@ router.post('/launches', validate(createLaunchSchema), ah(async (req, res) => {
     tagline,
     category,
     techStack,
-    liveUrl,
-    repoUrl,
+    liveUrl: normalizeExternalUrl(liveUrl, { max: 300 }),
+    repoUrl: normalizeExternalUrl(repoUrl, { github: true, max: 300 }),
     buildLog,
     lookingFor,
     upvotes: [me._id],
@@ -282,7 +282,7 @@ router.post('/roasts', validate(createRoastSchema), ah(async (req, res) => {
     title,
     targetRole: targetRole || 'Full Stack Intern',
     highlights,
-    portfolioUrl,
+    portfolioUrl: normalizeExternalUrl(portfolioUrl, { github: true, max: 300 }),
     focusAreas,
     feedbacks: [],
   });
@@ -424,86 +424,20 @@ router.delete('/agent/history', ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// ---------- Authenticated Certificate Issuance & Management ----------
-router.post('/certificates', validate(createCertificateSchema), ah(async (req, res) => {
-  const me = req.me;
-  const { field, category, skillsVerified, theme } = req.body;
-
-  const [roleDoc, projectsCount, badgeDoc, quizzes] = await Promise.all([
-    M.Role.findById(field).lean(),
-    M.Project.countDocuments({ userId: me._id }),
-    M.UserBadges.findById(me._id).lean(),
-    M.QuizResult.find({ userId: me._id, passed: true }).lean(),
-  ]);
-
-  const userSkillSet = new Set((me.skills || []).map((s) => s.toLowerCase()));
-  let chosenSkills = skillsVerified.length ? skillsVerified : [];
-  if (!chosenSkills.length) {
-    if (roleDoc?.skills?.length) {
-      const matched = roleDoc.skills.filter((s) => userSkillSet.has(s.toLowerCase()));
-      chosenSkills = matched.length ? matched : roleDoc.skills.slice(0, 5);
-    } else if (me.skills?.length) {
-      chosenSkills = me.skills.slice(0, 6);
-    } else {
-      chosenSkills = [field];
-    }
-  }
-
-  // Compute an authentic readiness / verification score grounded in the student's MongoDB records
-  let score = 85;
-  if (roleDoc?.skills?.length) {
-    const matched = roleDoc.skills.filter((s) => userSkillSet.has(s.toLowerCase())).length;
-    score = Math.max(60, Math.min(100, Math.round((matched / roleDoc.skills.length) * 100) + (projectsCount >= 2 ? 12 : 5)));
-  } else {
-    const matchingQuiz = quizzes.find((q) => q.skill.toLowerCase() === field.toLowerCase());
-    if (matchingQuiz && matchingQuiz.total > 0) {
-      score = Math.round((matchingQuiz.score / matchingQuiz.total) * 100);
-    } else {
-      score = Math.min(98, 76 + Math.min(14, (me.skills?.length || 0) * 2) + Math.min(8, projectsCount * 3));
-    }
-  }
-
-  const year = new Date().getFullYear();
-  const suffix = crypto.randomBytes(3).toString('hex').toUpperCase();
-  const certId = `CUP-${year}-${suffix}`;
-  const badgeName = `Certified Â· ${field}`;
-  const existingBadges = badgeDoc?.names || [];
-  const nextBadgesCount = existingBadges.includes(badgeName) ? existingBadges.length : existingBadges.length + 1;
-
-  const certDraft = {
-    _id: certId,
-    userId: me._id,
-    field,
-    category,
-    recipientName: me.name,
-    college: me.college || '',
-    headline: me.headline || '',
-    degree: me.degree || '',
-    gradYear: me.gradYear || 2027,
-    score,
-    skillsVerified: chosenSkills,
-    projectsCount,
-    badgesCount: nextBadgesCount,
-    theme,
-    issuer: 'CareerUp Launchpad Authority',
-    issuedAt: new Date(),
-    revoked: false,
-  };
-  const { jwsToken, fingerprint } = await signCertificateJws(certDraft);
-  const created = await M.Certificate.create({ ...certDraft, jwsToken, fingerprint });
-
-  await M.UserBadges.updateOne({ _id: me._id }, { $addToSet: { names: badgeName } }, { upsert: true });
-  await notify(me._id, 'updates', 'Updates', `Issued verifiable certificate (${certId}) for ${field}`);
-  emitSync([me._id]);
-
-  res.status(201).json({ ok: true, certificate: out(created.toObject()) });
+// ---------- Organization-Only Automatic Certificate Policy ----------
+// Students cannot self-issue or delete official credentials; the server auto-awards them on real milestone completions.
+router.post('/certificates', ah(async () => {
+  throw forbidden('Certificates are issued automatically by CareerUp Launchpad Authority when you complete a course, pass a skill quiz (80%+), or reach 100% on a role roadmap. Students cannot self-generate certificates.');
 }));
 
-router.delete('/certificates/:id', ah(async (req, res) => {
-  const deleted = await M.Certificate.findOneAndDelete({ _id: req.params.id, userId: req.me._id });
-  if (!deleted) throw notFound('Certificate not found or you do not own it.');
-  emitSync([req.me._id]);
-  res.json({ ok: true });
+router.post('/certificates/sync', ah(async (req, res) => {
+  const awarded = await syncEarnedCertificatesForUser(req.me._id);
+  const certificates = await M.Certificate.find({ userId: req.me._id }).sort({ issuedAt: -1 }).lean();
+  res.json({ ok: true, newlyIssuedCount: awarded.length, newlyIssued: awarded, certificates: certificates.map(out) });
+}));
+
+router.delete('/certificates/:id', ah(async () => {
+  throw forbidden('Official organization-issued certificates are immutable verification records and cannot be deleted by students.');
 }));
 
 export default router;

@@ -1,4 +1,4 @@
-ï»¿// Mongoose models. Documents use string _id values (e.g. "u-ab12cd") so the React client can create
+﻿// Mongoose models. Documents use string _id values (e.g. "u-ab12cd") so the React client can create
 // ids itself and the seeded demo data can reference users by readable ids.
 import mongoose from 'mongoose';
 
@@ -74,6 +74,23 @@ export const UserList = make('UserList', {
   items: [new Schema({ refType: String, refId: String }, { _id: false })],
   private: { type: Boolean, default: true },
 });
+const applicantDetailsSchema = new Schema({
+  fullName: { type: String, default: '' },
+  email: { type: String, default: '' },
+  phone: { type: String, default: '' },
+  college: { type: String, default: '' },
+  degree: { type: String, default: '' },
+  gradYear: { type: Number },
+  cgpa: { type: String, default: '' },
+  portfolioUrl: { type: String, default: '' },
+  resumeName: { type: String, default: '' },
+  certificateId: { type: String, default: '' },
+  availability: { type: String, default: '' },
+  teamName: { type: String, default: '' },
+  coverNote: { type: String, default: '' },
+  submittedAt: { type: Date },
+}, { _id: false });
+
 export const Application = make('Application', {
   userId: { type: String, index: true },
   jobId: String,
@@ -82,6 +99,7 @@ export const Application = make('Application', {
   updatedAt: { type: Date, default: Date.now },
   notes: { type: String, default: '' },
   applied: { type: Boolean, default: false },
+  applicant: { type: applicantDetailsSchema, default: undefined },
 });
 export const CourseProgress = make('CourseProgress', {
   userId: { type: String, index: true }, courseId: String, status: { type: String, enum: ['started', 'completed'] },
@@ -119,7 +137,12 @@ export const PostedOpportunity = make('PostedOpportunity', {
   deadline: String, skills: [String], category: String, createdAt: { type: Date, default: Date.now },
 });
 // kind: 'event' | 'hackathon' | 'reminder'
-export const Registration = make('Registration', { userId: { type: String, index: true }, kind: String, refId: String });
+export const Registration = make('Registration', {
+  userId: { type: String, index: true },
+  kind: String,
+  refId: String,
+  details: { type: applicantDetailsSchema, default: undefined },
+});
 export const InterviewNote = make('InterviewNote', { userId: { type: String, index: true }, role: String, question: String, rating: Number, note: String });
 
 // ---------- original CareerUp Launchpad & Builder features ----------

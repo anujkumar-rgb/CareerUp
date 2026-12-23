@@ -1,0 +1,17 @@
+{
+  "name": "CareerUp Launchpad",
+  "short_name": "CareerUp",
+  "description": "Full-stack MERN student career networking, learning, and verifiable QR certification platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

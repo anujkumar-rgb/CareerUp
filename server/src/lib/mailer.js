@@ -22,7 +22,7 @@ export async function sendAlertEmail(userId, subject, text) {
       from: process.env.SMTP_FROM || 'CareerUp Launchpad <alerts@careerup.dev>',
       to: user.email,
       subject,
-      text: `Hi ${user.name},\n\n${text}\n\nâ€” CareerUp Launchpad`,
+      text: `Hi ${user.name},\n\n${text}\n\n— CareerUp Launchpad`,
     });
     await MailLog.create({
       _id: newId('mail'),

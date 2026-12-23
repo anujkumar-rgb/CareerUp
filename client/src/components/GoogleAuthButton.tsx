@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toaster';
 import { api } from '@/lib/api';
+import { signInWithFirebaseGoogle } from '@/lib/firebase';
 import { useStore } from '@/store';
 
 declare global {
@@ -56,9 +57,38 @@ function GoogleLogoSvg() {
 }
 
 export default function GoogleAuthButton({ mode = 'signin', signupContext, onMfaRequired, onError }: Props) {
-  const { loginWithGoogle, loginWithGoogleDemo } = useStore();
+  const { loginWithGoogle, loginWithFirebase, loginWithGoogleDemo } = useStore();
   const navigate = useNavigate();
   const toast = useToast();
+
+  const handleFirebaseGoogle = async () => {
+    setBusy(true);
+    try {
+      const idToken = await signInWithFirebaseGoogle();
+      const r = await loginWithFirebase(idToken, signupContext);
+      setBusy(false);
+      if (r.ok && r.requiresMfa) {
+        onMfaRequired?.({ challengeId: r.challengeId, email: r.email });
+        return;
+      }
+      if (r.ok) {
+        toast(r.isNewUser ? 'Account created via Firebase Google Auth!' : 'Signed in via Firebase Google Auth!');
+        navigate('/');
+      } else {
+        onError?.(r.error);
+        toast(r.error, 'error');
+      }
+    } catch (err: unknown) {
+      setBusy(false);
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+      const msg = code === 'auth/unauthorized-domain'
+        ? 'Domain not yet authorized in Firebase Console (add localhost under Authentication → Settings → Authorized domains).'
+        : 'Firebase Google Sign-In popup could not complete. You can also use the local demo chooser below.';
+      onError?.(msg);
+      toast(msg, 'error');
+    }
+  };
 
   const [cfg, setCfg] = useState<GoogleConfig | null>(null);
   const [busy, setBusy] = useState(false);
@@ -158,7 +188,7 @@ export default function GoogleAuthButton({ mode = 'signin', signupContext, onMfa
       {cfg?.configured ? (
         <div className="flex flex-col items-center gap-2">
           <div ref={gsiContainerRef} className="flex min-h-[44px] w-full justify-center" />
-          {busy && <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> Verifying Google ID Tokenâ€¦</p>}
+          {busy && <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> Verifying Google ID Token…</p>}
         </div>
       ) : (
         <>
@@ -168,11 +198,22 @@ export default function GoogleAuthButton({ mode = 'signin', signupContext, onMfa
             size="lg"
             disabled={busy}
             className="w-full gap-2.5 bg-background font-semibold hover:bg-muted"
-            onClick={() => setPickerOpen(true)}
+            onClick={() => void handleFirebaseGoogle()}
           >
             {busy ? <Loader2 className="size-4 animate-spin" /> : <GoogleLogoSvg />}
-            {mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
+            {mode === 'signup' ? 'Sign up with Google (Firebase)' : 'Continue with Google (Firebase)'}
           </Button>
+
+          {cfg?.demoFallbackEnabled !== false && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setPickerOpen(true)}
+              className="text-center text-xs text-muted-foreground hover:text-primary hover:underline"
+            >
+              Offline dev? Use local Google account chooser
+            </button>
+          )}
 
           <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
             <DialogContent className="sm:max-w-md">

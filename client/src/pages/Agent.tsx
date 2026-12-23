@@ -41,7 +41,7 @@ export default function Agent() {
     <>
       <PageHeader
         title="CareerPilot AI Agent"
-        subtitle="Your tool-calling MERN career mentor â€” grounded in your live profile, 40+ companies, and MongoDB workspace"
+        subtitle="Your tool-calling MERN career mentor — grounded in your live profile, 40+ companies, and MongoDB workspace"
         actions={
           <Badge variant="secondary" className="gap-1.5 font-mono text-xs">
             <Cpu className="size-3.5 text-primary" /> Engine: {status?.mode ?? 'careerpilot-mern'}
@@ -78,7 +78,7 @@ export default function Agent() {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Streak & XP</span>
-                <span className="inline-flex items-center gap-1 font-semibold"><Flame className="size-3 text-warning" /> {userStreak(me.id)}d Â· {userPoints(me.id)} XP</span>
+                <span className="inline-flex items-center gap-1 font-semibold"><Flame className="size-3 text-warning" /> {userStreak(me.id)}d · {userPoints(me.id)} XP</span>
               </div>
             </CardContent>
           </Card>
@@ -108,7 +108,7 @@ export default function Agent() {
                   : 'Running zero-key CareerPilot MERN Tool Agent right now. Add GEMINI_API_KEY to server/.env anytime to enable Gemini 4 Hydrogen synthesis.'}
               </p>
               <p className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
-                <Database className="size-3" /> Persisted in MongoDB Â· <ShieldCheck className="size-3" /> JWT Scoped
+                <Database className="size-3" /> Persisted in MongoDB · <ShieldCheck className="size-3" /> JWT Scoped
               </p>
             </CardContent>
           </Card>

@@ -103,7 +103,7 @@ export default function Home() {
     e.preventDefault();
     const r = logSprint(focus, Number(minutes) || 45, note);
     if (r.ok) {
-      toast(existingToday ? 'Todayâ€™s sprint updated!' : 'Sprint logged! +4 XP & streak extended');
+      toast(existingToday ? 'Today’s sprint updated!' : 'Sprint logged! +4 XP & streak extended');
     } else {
       toast(r.error, 'error');
     }
@@ -119,7 +119,7 @@ export default function Home() {
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge className="border-white/25 bg-white/15 text-white hover:bg-white/20">
-                    <Zap className="size-3.5" /> Level {lvl.level} Â· {lvl.title}
+                    <Zap className="size-3.5" /> Level {lvl.level} · {lvl.title}
                   </Badge>
                   <Badge className="border-white/25 bg-white/15 text-white hover:bg-white/20">
                     <Flame className="size-3.5 text-amber-300" /> {streak}-day streak
@@ -129,7 +129,7 @@ export default function Home() {
                   Hey {firstName}, ready to ship today?
                 </h1>
                 <p className="max-w-xl text-sm opacity-90 md:text-base">
-                  Your personal Career Command Center â€” track readiness, log daily sprints, boost student builds, and practice live with peers.
+                  Your personal Career Command Center — track readiness, log daily sprints, boost student builds, and practice live with peers.
                 </p>
               </div>
               <div className="flex min-w-52 flex-col gap-1.5 rounded-xl bg-white/12 p-3 backdrop-blur-xs">
@@ -203,7 +203,7 @@ export default function Home() {
             </Suspense>
             <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 z-10 flex items-center justify-between font-mono text-[10px] text-white/80">
               <span>THREE.JS ENGINE</span>
-              <span className="group-hover:underline">3D Skill Graph â†’</span>
+              <span className="group-hover:underline">3D Skill Graph →</span>
             </div>
           </Link>
         </div>
@@ -265,7 +265,7 @@ export default function Home() {
                 <div key={sp.id} className="flex items-start gap-2.5 text-sm">
                   <UserAvatar user={peer} className="mt-0.5 size-8" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate"><UserLink user={peer} /> <span className="text-xs text-muted-foreground">Â· {sp.minutes}m</span></p>
+                    <p className="truncate"><UserLink user={peer} /> <span className="text-xs text-muted-foreground">· {sp.minutes}m</span></p>
                     <p className="line-clamp-2 text-xs text-muted-foreground">{sp.note}</p>
                     <Badge variant="outline" className="mt-1 h-5 text-[10px]">{sp.focus}</Badge>
                   </div>
@@ -329,7 +329,7 @@ export default function Home() {
                   <UserAvatar user={host} className="size-10" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{m.topic}</p>
-                    <p className="text-xs text-muted-foreground">{host?.name} Â· {m.scheduledAt}</p>
+                    <p className="text-xs text-muted-foreground">{host?.name} · {m.scheduledAt}</p>
                   </div>
                   <Button size="sm" variant="outline" asChild><Link to="/arena">Book</Link></Button>
                 </div>
@@ -406,7 +406,7 @@ export default function Home() {
                 <CompanyLogo name={item.company} className="size-14" />
                 <p className="font-semibold">{item.company}</p>
                 <Link to={`/jobs/${item.id}`} className="text-sm hover:underline">{item.title}</Link>
-                <p className="text-xs text-muted-foreground">{item.location}{item.salary && ` Â· ${item.salary}`}</p>
+                <p className="text-xs text-muted-foreground">{item.location}{item.salary && ` · ${item.salary}`}</p>
                 <MatchBadge percent={match} />
                 <ApplyButton id={item.id} type="job" size="default" />
               </CardContent>

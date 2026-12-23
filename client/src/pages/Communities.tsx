@@ -1,5 +1,6 @@
 // Communities (FR11), Peer Study Groups (FR23) and Connection Groups (FR39).
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { MessageSquare, Plus, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +20,7 @@ function PostBox({ onPost }: { onPost: (t: string) => void }) {
   const [text, setText] = useState('');
   return (
     <div className="flex flex-col gap-2">
-      <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a postâ€¦" aria-label="Post text" />
+      <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a post…" aria-label="Post text" />
       <Button size="sm" className="w-fit" disabled={!text.trim()} onClick={() => { onPost(text); setText(''); }}>Post</Button>
     </div>
   );
@@ -51,7 +52,7 @@ function CommunityCard({ c }: { c: Community }) {
         <span className="flex size-12 items-center justify-center rounded-xl bg-accent text-primary"><Users className="size-6" /></span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{c.name}</p>
-          <p className="text-sm text-muted-foreground">{count.toLocaleString()} Members Â· {c.topic}</p>
+          <p className="text-sm text-muted-foreground">{count.toLocaleString()} Members · {c.topic}</p>
           <p className="text-sm">{c.description}</p>
         </div>
         <div className="flex gap-2">
@@ -63,7 +64,7 @@ function CommunityCard({ c }: { c: Community }) {
               <Feed posts={c.posts} />
             </DialogContent>
           </Dialog>
-          {joined ? <Button size="sm" variant="secondary" onClick={() => leaveCommunity(c.id)}>Joined âœ“</Button> : <Button size="sm" onClick={() => { joinCommunity(c.id); toast(`Joined ${c.name}`); }}>Join</Button>}
+          {joined ? <Button size="sm" variant="secondary" onClick={() => leaveCommunity(c.id)}>Joined ✓</Button> : <Button size="sm" onClick={() => { joinCommunity(c.id); toast(`Joined ${c.name}`); }}>Join</Button>}
         </div>
       </CardContent>
     </Card>
@@ -104,7 +105,7 @@ function GroupCard({ g }: { g: ConnectionGroup }) {
     <Card>
       <CardHeader>
         <CardTitle>{g.name}</CardTitle>
-        <CardDescription>{g.description || 'Private group of your connections'} Â· {g.members.length} members</CardDescription>
+        <CardDescription>{g.description || 'Private group of your connections'} · {g.members.length} members</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-1">{g.members.map((m) => <Badge key={m} variant="secondary">{userById(m)?.name}</Badge>)}</div>
@@ -127,6 +128,9 @@ function GroupCard({ g }: { g: ConnectionGroup }) {
 
 export default function Communities() {
   const { state, me } = useStore();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawTab = searchParams.get('tab');
+  const activeTab = rawTab === 'study' || rawTab === 'groups' ? rawTab : 'communities';
   const [q, setQ] = useState('');
   const [topic, setTopic] = useState('All');
   const [gName, setGName] = useState('');
@@ -138,7 +142,7 @@ export default function Communities() {
   return (
     <>
       <PageHeader title="Communities" subtitle="Connect with like-minded learners" />
-      <Tabs defaultValue="communities">
+      <Tabs value={activeTab} onValueChange={(v) => setSearchParams(v === 'communities' ? {} : { tab: v }, { replace: true })}>
         <TabsList>
           <TabsTrigger value="communities">Communities</TabsTrigger>
           <TabsTrigger value="study">Study Groups</TabsTrigger>
@@ -146,7 +150,7 @@ export default function Communities() {
         </TabsList>
         <TabsContent value="communities" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Input className="max-w-xs" placeholder="Search communitiesâ€¦" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search communities" />
+            <Input className="max-w-xs" placeholder="Search communities…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search communities" />
             {['All', 'Tech', 'Data', 'Design'].map((t) => <Button key={t} size="sm" className="rounded-full" variant={topic === t ? 'default' : 'outline'} onClick={() => setTopic(t)}>{t}</Button>)}
             <div className="ml-auto"><CreateCommunity /></div>
           </div>

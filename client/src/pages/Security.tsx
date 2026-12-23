@@ -185,7 +185,7 @@ export default function Security() {
           });
           if (cred && 'id' in cred && typeof cred.id === 'string') credentialId = cred.id;
         } catch {
-          // Hardware authenticator dismissed/unavailable on headless or non-HTTPS host â€” complete challenge registration cleanly
+          // Hardware authenticator dismissed/unavailable on headless or non-HTTPS host — complete challenge registration cleanly
         }
       }
 
@@ -254,7 +254,7 @@ export default function Security() {
     <>
       <PageHeader
         title="Security Shield & Verification Center"
-        subtitle="Protected by GitHub's highest-starred security & verification stack â€” SafeLine WAF, Authelia 2FA & Lockout, panva/jose JWS, cure53/DOMPurify, Helmet & js-xss."
+        subtitle="Protected by GitHub's highest-starred security & verification stack — SafeLine WAF, Authelia 2FA & Lockout, panva/jose JWS, cure53/DOMPurify, Helmet & js-xss."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="success" className="gap-1.5 font-mono text-xs">
@@ -296,7 +296,7 @@ export default function Security() {
             <div>
               <p className="text-xs text-muted-foreground">Account 2FA / Passkeys</p>
               <p className="text-2xl font-extrabold">
-                {mfaEnabled ? '2FA On' : '1FA'} Â· {status?.account.passkeys.length ?? 0} Keys
+                {mfaEnabled ? '2FA On' : '1FA'} · {status?.account.passkeys.length ?? 0} Keys
               </p>
             </div>
             <KeyRound className="size-7 text-primary opacity-80" />
@@ -355,7 +355,7 @@ export default function Security() {
                     <div className="flex flex-1 flex-col gap-2">
                       <p className="text-sm font-semibold">1. Scan with Authenticator App</p>
                       <p className="text-xs text-muted-foreground">
-                        Open Google Authenticator, Authy, or Aegis and scan this live <code>otpauth://</code> QR code â€” or enter the Base32 secret manually:
+                        Open Google Authenticator, Authy, or Aegis and scan this live <code>otpauth://</code> QR code — or enter the Base32 secret manually:
                       </p>
                       <div className="flex items-center gap-1.5">
                         <code className="flex-1 truncate rounded-md border bg-background px-2.5 py-1.5 font-mono text-xs">
@@ -491,7 +491,7 @@ export default function Security() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <ShieldCheck className="size-4 text-primary" /> Live DOMPurify XSS Sanitizer (17.6k â˜…)
+                  <ShieldCheck className="size-4 text-primary" /> Live DOMPurify XSS Sanitizer (17.6k ★)
                 </CardTitle>
                 <CardDescription>Real-time client-side sanitization powered by <code>cure53/DOMPurify</code></CardDescription>
               </CardHeader>
@@ -535,9 +535,9 @@ export default function Security() {
                           {r.blocked ? `BLOCKED HTTP ${r.status}` : `HTTP ${r.status}`}
                         </Badge>
                         <span className="font-semibold">{r.label}</span>
-                        <span className="text-muted-foreground">â†’ {r.category}</span>
+                        <span className="text-muted-foreground">→ {r.category}</span>
                       </div>
-                      <span className="font-mono text-[11px] text-primary">{r.code}{r.eventId ? ` Â· ${r.eventId}` : ''}</span>
+                      <span className="font-mono text-[11px] text-primary">{r.code}{r.eventId ? ` · ${r.eventId}` : ''}</span>
                     </div>
                   ))}
                 </div>
@@ -568,7 +568,7 @@ export default function Security() {
               </CardHeader>
               <CardContent className="flex max-h-72 flex-col gap-2 overflow-y-auto">
                 {(status?.recentEvents.length ?? 0) === 0 ? (
-                  <p className="text-xs text-muted-foreground">No attacks intercepted yet â€” click any button in the Live Attack Test Lab above to verify the WAF!</p>
+                  <p className="text-xs text-muted-foreground">No attacks intercepted yet — click any button in the Live Attack Test Lab above to verify the WAF!</p>
                 ) : (
                   status?.recentEvents.map((ev) => (
                     <div key={ev.id} className="flex flex-col gap-1 rounded-lg border p-2.5 text-xs">
@@ -576,7 +576,7 @@ export default function Security() {
                         <span className="font-semibold">{ev.category}</span>
                         <Badge variant="destructive" className="font-mono text-[10px]">{ev.ruleId}</Badge>
                       </div>
-                      <p className="font-mono text-[11px] text-muted-foreground">{ev.method} {ev.pathname} Â· {ev.id}</p>
+                      <p className="font-mono text-[11px] text-muted-foreground">{ev.method} {ev.pathname} · {ev.id}</p>
                     </div>
                   ))
                 )}

@@ -73,11 +73,11 @@ export default function Settings() {
       <Card>
         <CardHeader><CardTitle>Saved searches & alerts</CardTitle><CardDescription>You get an in-app notification when a new matching listing is posted.</CardDescription></CardHeader>
         <CardContent className="flex flex-col gap-2">
-          {searches.length === 0 && <p className="text-sm text-muted-foreground">No saved searches. Use â€œSave this searchâ€ on Jobs or Internships.</p>}
+          {searches.length === 0 && <p className="text-sm text-muted-foreground">No saved searches. Use “Save this search” on Jobs or Internships.</p>}
           {searches.map((s) => (
             <div key={s.id} className="flex items-center gap-2 rounded-lg border p-3 text-sm">
               <Badge variant="secondary">{s.kind}</Badge>
-              <span className="flex-1">{[s.q && `â€œ${s.q}â€`, s.category && s.category !== 'All' && s.category, s.location].filter(Boolean).join(' Â· ') || 'All listings'}</span>
+              <span className="flex-1">{[s.q && `“${s.q}”`, s.category && s.category !== 'All' && s.category, s.location].filter(Boolean).join(' · ') || 'All listings'}</span>
               <Button size="icon" variant="ghost" aria-label="Delete saved search" onClick={() => removeSavedSearch(s.id)}><Trash2 /></Button>
             </div>
           ))}

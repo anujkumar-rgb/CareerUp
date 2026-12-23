@@ -16,6 +16,7 @@ import { COLLEGES, ROLES } from '@/data/catalog';
 import { skillGap } from '@/lib/rules';
 import { useToast } from '@/components/ui/toaster';
 import { downloadFile, errorMessage } from '@/lib/api';
+import { safeExternalUrl } from '@/lib/sanitize';
 import { useStore } from '@/store';
 import type { Project, User } from '@/data/types';
 
@@ -45,7 +46,7 @@ function EditProfileDialog({ user }: { user: User }) {
             <Field><FieldLabel htmlFor="ep-d">Degree</FieldLabel><Input id="ep-d" value={f.degree} onChange={(e) => setF({ ...f, degree: e.target.value })} /></Field>
             <Field><FieldLabel htmlFor="ep-y">Graduation year</FieldLabel><Input id="ep-y" type="number" value={f.gradYear} onChange={(e) => setF({ ...f, gradYear: e.target.value })} /></Field>
           </div>
-          <Field><FieldLabel htmlFor="ep-g">GitHub URL</FieldLabel><Input id="ep-g" type="url" placeholder="https://github.com/you" value={f.github} onChange={(e) => setF({ ...f, github: e.target.value })} /></Field>
+          <Field><FieldLabel htmlFor="ep-g">GitHub URL or Username</FieldLabel><Input id="ep-g" type="text" placeholder="https://github.com/anujkumar-rgb" value={f.github} onChange={(e) => setF({ ...f, github: e.target.value })} /></Field>
           <Field><FieldLabel htmlFor="ep-a">About</FieldLabel><Textarea id="ep-a" value={f.about} onChange={(e) => setF({ ...f, about: e.target.value })} /></Field>
         </FieldGroup>
         <DialogFooter><Button onClick={() => { updateProfile({ ...f, gradYear: Number(f.gradYear) || user.gradYear }); setOpen(false); toast('Profile saved'); }}>Save changes</Button></DialogFooter>
@@ -67,7 +68,7 @@ function ProjectDialog({ project, trigger }: { project?: Project; trigger: React
         <DialogHeader><DialogTitle>{project ? 'Edit project' : 'Add a project'}</DialogTitle><DialogDescription>Projects are proof of skill. Skills in the tech stack are added to your profile.</DialogDescription></DialogHeader>
         <FieldGroup>
           <Field><FieldLabel htmlFor="pj-t">Title</FieldLabel><Input id="pj-t" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-          <Field><FieldLabel htmlFor="pj-g">GitHub URL</FieldLabel><Input id="pj-g" type="url" value={f.github} onChange={(e) => setF({ ...f, github: e.target.value })} /></Field>
+          <Field><FieldLabel htmlFor="pj-g">GitHub URL</FieldLabel><Input id="pj-g" type="text" placeholder="https://github.com/username/repo" value={f.github} onChange={(e) => setF({ ...f, github: e.target.value })} /></Field>
           <Field><FieldLabel htmlFor="pj-s">Tech stack (comma separated)</FieldLabel><Input id="pj-s" placeholder="React, Node.js, MongoDB" value={f.stack} onChange={(e) => setF({ ...f, stack: e.target.value })} /></Field>
           <Field><FieldLabel htmlFor="pj-d">Demo URL</FieldLabel><Input id="pj-d" type="url" value={f.demo} onChange={(e) => setF({ ...f, demo: e.target.value })} /></Field>
           <Field><FieldLabel htmlFor="pj-m">Summary</FieldLabel><Textarea id="pj-m" value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} /></Field>
@@ -151,7 +152,7 @@ export default function Profile() {
           </Suspense>
           <div className="pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-2 rounded-md border border-white/15 bg-slate-900/75 px-2.5 py-1 font-mono text-[10px] tracking-wider text-emerald-300 uppercase backdrop-blur-xs">
             <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
-            3D SKILL MESH Â· {user.skills.length} SKILLS Â· {projects.length} PROJECTS
+            3D SKILL MESH · {user.skills.length} SKILLS · {projects.length} PROJECTS
           </div>
         </div>
         <CardContent className="relative flex flex-col gap-3 pb-5">
@@ -184,7 +185,7 @@ export default function Profile() {
               {user.isAlumnus && <Badge variant="outline">Alumnus</Badge>}
             </h1>
             <p>{user.headline || 'Add a headline'}</p>
-            <p className="text-sm text-muted-foreground">{user.college}{user.location && <> Â· <MapPin className="inline size-3" /> {user.location}</>}</p>
+            <p className="text-sm text-muted-foreground">{user.college}{user.location && <> · <MapPin className="inline size-3" /> {user.location}</>}</p>
           </div>
           <div className="grid max-w-md grid-cols-3 gap-3 text-center">
             {[['Profile Views', user.views], ['Connections', connectionCount], ['Posts', postCount]].map(([l, v]) => (
@@ -202,17 +203,17 @@ export default function Profile() {
         <TabsContent value="about" className="flex flex-col gap-4">
           <Card><CardHeader><CardTitle>About Me</CardTitle></CardHeader><CardContent className="flex flex-col gap-2">
             <p>{user.about || 'Nothing here yet.'}</p>
-            <p className="text-sm text-muted-foreground">{user.degree}{user.gradYear ? ` Â· Class of ${user.gradYear}` : ''}</p>
-            {user.github && <a className="inline-flex w-fit items-center gap-1 text-sm text-primary hover:underline" href={user.github} target="_blank" rel="noopener noreferrer"><Code2 className="size-4" /> GitHub</a>}
+            <p className="text-sm text-muted-foreground">{user.degree}{user.gradYear ? ` · Class of ${user.gradYear}` : ''}</p>
+            {safeExternalUrl(user.github, true) && <a className="inline-flex w-fit items-center gap-1 text-sm text-primary hover:underline" href={safeExternalUrl(user.github, true)} target="_blank" rel="noopener noreferrer"><Code2 className="size-4" /> GitHub</a>}
           </CardContent></Card>
           <Card><CardHeader><CardTitle>Education</CardTitle></CardHeader><CardContent className="flex flex-col gap-2">
             {user.education.length === 0 && <p className="text-sm text-muted-foreground">No education added.</p>}
-            {user.education.map((e, i) => <div key={i}><p className="font-medium">{e.school}</p><p className="text-sm text-muted-foreground">{e.degree} Â· {e.years}</p></div>)}
+            {user.education.map((e, i) => <div key={i}><p className="font-medium">{e.school}</p><p className="text-sm text-muted-foreground">{e.degree} · {e.years}</p></div>)}
           </CardContent></Card>
           <Card>
             <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
               <CardTitle className="flex items-center gap-2"><Award className="size-4 text-primary" /> Verified QR Certificates</CardTitle>
-              {isMe && <Button size="sm" variant="outline" asChild><Link to="/certificates"><QrCode className="size-3.5" /> Issue Certificate</Link></Button>}
+              {isMe && <Button size="sm" variant="outline" asChild><Link to="/certificates"><QrCode className="size-3.5" /> Certificate Vault</Link></Button>}
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               {(() => {
@@ -224,7 +225,7 @@ export default function Profile() {
                       <Link key={c.id} to={`/verify/${encodeURIComponent(c.id)}`} className="flex items-center justify-between gap-2 rounded-lg border p-3 transition-colors hover:border-primary/60 hover:bg-muted/40">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold">{c.field}</p>
-                          <p className="font-mono text-[11px] text-muted-foreground">{c.id} Â· {c.score}% verified</p>
+                          <p className="font-mono text-[11px] text-muted-foreground">{c.id} · {c.score}% verified</p>
                         </div>
                         <Badge variant="success" className="shrink-0 gap-1 text-[10px]"><QrCode className="size-3" /> Verify</Badge>
                       </Link>
@@ -246,7 +247,7 @@ export default function Profile() {
         <TabsContent value="experience" className="flex flex-col gap-3">
           {user.experience.length === 0 && <EmptyState title="No experience yet" />}
           {user.experience.map((x, i) => (
-            <Card key={i}><CardContent><p className="font-semibold">{x.role}</p><p className="text-sm text-muted-foreground">{x.org} Â· {x.years}</p><p className="mt-1 text-sm">{x.summary}</p></CardContent></Card>
+            <Card key={i}><CardContent><p className="font-semibold">{x.role}</p><p className="text-sm text-muted-foreground">{x.org} · {x.years}</p><p className="mt-1 text-sm">{x.summary}</p></CardContent></Card>
           ))}
           {isMe && (
             <AddLine label="Add experience" placeholder="Role at Organisation (e.g. Intern at Acme)" onAdd={(v) => {
@@ -260,7 +261,7 @@ export default function Profile() {
           {user.skills.length > 0 && (
             <Suspense fallback={<div className="h-72 rounded-xl border bg-slate-950" />}>
               <SkillGraph3D
-                centerLabel={`${user.name} Â· ${userRole?.name ?? 'Builder'}`}
+                centerLabel={`${user.name} · ${userRole?.name ?? 'Builder'}`}
                 matched={userGap.matched}
                 missing={userGap.missing}
                 extra={extraSkills}
@@ -277,7 +278,7 @@ export default function Profile() {
               <Card key={skill}>
                 <CardContent className="flex flex-wrap items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{skill} <span className="text-sm font-normal text-muted-foreground">Â· {list.length} endorsement{list.length === 1 ? '' : 's'}</span></p>
+                    <p className="font-medium">{skill} <span className="text-sm font-normal text-muted-foreground">· {list.length} endorsement{list.length === 1 ? '' : 's'}</span></p>
                     {list.length > 0 && <p className="text-xs text-muted-foreground">Endorsed by {list.map((e) => userById(e.by)?.name).join(', ')}</p>}
                   </div>
                   {isMe ? (
@@ -315,8 +316,8 @@ export default function Profile() {
                     })}
                   </div>
                   <div className="flex gap-3 text-sm">
-                    {p.github && <a className="inline-flex items-center gap-1 text-primary hover:underline" href={p.github} target="_blank" rel="noopener noreferrer"><Code2 className="size-4" /> Code</a>}
-                    {p.demo && <a className="inline-flex items-center gap-1 text-primary hover:underline" href={p.demo} target="_blank" rel="noopener noreferrer"><Link2 className="size-4" /> Demo</a>}
+                    {safeExternalUrl(p.github, true) && <a className="inline-flex items-center gap-1 text-primary hover:underline" href={safeExternalUrl(p.github, true)} target="_blank" rel="noopener noreferrer"><Code2 className="size-4" /> Code</a>}
+                    {safeExternalUrl(p.demo) && <a className="inline-flex items-center gap-1 text-primary hover:underline" href={safeExternalUrl(p.demo)} target="_blank" rel="noopener noreferrer"><Link2 className="size-4" /> Demo</a>}
                   </div>
                 </CardContent>
               </Card>
@@ -326,7 +327,7 @@ export default function Profile() {
 
         <TabsContent value="achievements" className="flex flex-col gap-3">
           {user.achievements.length === 0 && <EmptyState title="No achievements yet" />}
-          {user.achievements.map((a, i) => <Card key={i}><CardContent className="flex items-center justify-between"><span>ðŸ† {a}</span>{isMe && <Button size="icon" variant="ghost" aria-label="Remove" onClick={() => updateProfile({ achievements: user.achievements.filter((_, j) => j !== i) })}><Trash2 /></Button>}</CardContent></Card>)}
+          {user.achievements.map((a, i) => <Card key={i}><CardContent className="flex items-center justify-between"><span>🏆 {a}</span>{isMe && <Button size="icon" variant="ghost" aria-label="Remove" onClick={() => updateProfile({ achievements: user.achievements.filter((_, j) => j !== i) })}><Trash2 /></Button>}</CardContent></Card>)}
           {isMe && <AddLine label="Add achievement" placeholder="Add an achievement" onAdd={(v) => updateProfile({ achievements: [...user.achievements, v] })} />}
         </TabsContent>
       </Tabs>

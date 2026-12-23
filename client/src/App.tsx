@@ -19,6 +19,7 @@ const Agent = lazy(() => import('@/pages/Agent'));
 const Certificates = lazy(() => import('@/pages/Certificates'));
 const VerifyCertificate = lazy(() => import('@/pages/VerifyCertificate'));
 const Security = lazy(() => import('@/pages/Security'));
+const SystemDesign = lazy(() => import('@/pages/SystemDesign'));
 const Arena = lazy(() => import('@/pages/Arena'));
 const Playbooks = lazy(() => import('@/pages/Playbooks'));
 const Learning = lazy(() => import('@/pages/Learning'));
@@ -59,13 +60,23 @@ function HomeRoute() {
   return me ? <AppShell /> : <Landing />;
 }
 
-/** Shows a toast when a background API call fails (the store then rolls the screen back). */
+/** Shows toasts for background API errors and automatically issued organization certificates. */
 function ApiErrorToasts() {
   const toast = useToast();
   useEffect(() => {
     const onError = (e: Event) => toast((e as CustomEvent<string>).detail, 'error');
+    const onCertAwarded = (e: Event) => {
+      const cert = (e as CustomEvent<{ id?: string; field?: string; category?: string }>).detail;
+      if (cert?.field) {
+        toast(`CareerUp auto-issued your ${cert.category ?? 'verified'} QR certificate for "${cert.field}" (${cert.id})!`, 'success');
+      }
+    };
     window.addEventListener('careerup:error', onError);
-    return () => window.removeEventListener('careerup:error', onError);
+    window.addEventListener('careerup:cert-awarded', onCertAwarded);
+    return () => {
+      window.removeEventListener('careerup:error', onError);
+      window.removeEventListener('careerup:cert-awarded', onCertAwarded);
+    };
   }, [toast]);
   return null;
 }
@@ -106,6 +117,7 @@ export default function App() {
                 <Route path="agent" element={<Agent />} />
                 <Route path="certificates" element={<Certificates />} />
                 <Route path="security" element={<Security />} />
+                <Route path="system-design" element={<SystemDesign />} />
                 <Route path="launchpad" element={<Launchpad />} />
                 <Route path="arena" element={<Arena />} />
                 <Route path="playbooks" element={<Playbooks />} />

@@ -77,7 +77,7 @@ const CHALLENGES: Challenge[] = [
     title: 'Case-Insensitive Skill Match %',
     difficulty: 'Easy',
     fnName: 'matchSkills',
-    prompt: 'Compute rounded match percentage (0â€“100) between a studentâ€™s skills and a jobâ€™s required skills.',
+    prompt: 'Compute rounded match percentage (0–100) between a student’s skills and a job’s required skills.',
     starter: `function matchSkills(profile, required) {\n  if (!required.length) return 0;\n  const have = new Set(profile.map((s) => s.trim().toLowerCase()));\n  const hits = required.filter((s) => have.has(s.trim().toLowerCase())).length;\n  return Math.round((hits / required.length) * 100);\n}\n`,
     tests: [
       { label: '2 of 4 skills -> 50%', args: [['react', 'Node.js'], ['React', 'Node.js', 'MongoDB', 'Git']], expected: 50 },

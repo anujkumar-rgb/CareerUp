@@ -80,7 +80,7 @@ export function Jobs() {
       />
       <div className="relative">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input className="pl-9" placeholder="Search jobs, companies or skillsâ€¦" value={q} onChange={(e) => { setQ(e.target.value); pg.setPage(1); }} aria-label="Search jobs" />
+        <Input className="pl-9" placeholder="Search jobs, companies or skills…" value={q} onChange={(e) => { setQ(e.target.value); pg.setPage(1); }} aria-label="Search jobs" />
       </div>
       <Chips items={JOB_CATEGORIES} value={category} onChange={(v) => { setCategory(v); pg.setPage(1); }} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -146,7 +146,7 @@ export function Internships() {
       />
       <div className="relative">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input className="pl-9" placeholder="Search internshipsâ€¦" value={q} onChange={(e) => { setQ(e.target.value); pg.setPage(1); }} aria-label="Search internships" />
+        <Input className="pl-9" placeholder="Search internships…" value={q} onChange={(e) => { setQ(e.target.value); pg.setPage(1); }} aria-label="Search internships" />
       </div>
       <Chips items={INTERNSHIP_CATEGORIES} value={category} onChange={(v) => { setCategory(v); pg.setPage(1); }} />
       <div className="max-w-xs">

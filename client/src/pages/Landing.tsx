@@ -32,7 +32,7 @@ const FEATURES = [
     icon: Compass,
     tag: 'Three.js WebGL',
     title: '3D Skill Topology & Gap Analyzer',
-    desc: 'Orbit your interactive 3D skill galaxy with UnrealBloom glow â€” see mastered vs. missing skills and close gaps in one click.',
+    desc: 'Orbit your interactive 3D skill galaxy with UnrealBloom glow — see mastered vs. missing skills and close gaps in one click.',
   },
   {
     icon: BookMarked,
@@ -114,13 +114,13 @@ export default function Landing() {
             >
               <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-slate-950/35 px-3 py-1 font-mono text-xs tracking-wide backdrop-blur-xs">
                 <Sparkles className="size-3.5 text-amber-300" />
-                BUILT FOR STUDENT BUILDERS Â· NOT A CORPORATE FEED
+                BUILT FOR STUDENT BUILDERS · NOT A CORPORATE FEED
               </span>
               <h1 className="text-4xl leading-[1.08] font-extrabold tracking-tight md:text-5xl">
                 Build proof, practice live, and launch your career.
               </h1>
               <p className="max-w-xl text-base opacity-90 md:text-lg">
-                CareerUp combines a project Launchpad, 1-on-1 Peer Mock Interviews, an in-browser VS Code Sandbox, 3D Skill Topology, and real campus Placement Playbooks â€” powered 100% by the MERN stack.
+                CareerUp combines a project Launchpad, 1-on-1 Peer Mock Interviews, an in-browser VS Code Sandbox, 3D Skill Topology, and real campus Placement Playbooks — powered 100% by the MERN stack.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 {me ? (
@@ -164,7 +164,7 @@ export default function Landing() {
               <div className="pointer-events-none absolute top-3 right-3 left-3 z-10 flex items-center justify-between font-mono text-[10px] tracking-wider text-emerald-300 uppercase">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
-                  CAREERUP Â· 3D TELEMETRY ENGINE
+                  CAREERUP · 3D TELEMETRY ENGINE
                 </span>
                 <span>{ROLES.length} TRACKS</span>
               </div>
@@ -172,7 +172,7 @@ export default function Landing() {
                 <CyberMeshCanvas variant="hero" accent={accent} nodeCount={10} readiness={88} />
               </Suspense>
               <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-10 flex items-center justify-between font-mono text-[10px] text-slate-300">
-                <span>LIVE MONGODB Â· {COURSES.length} COURSES Â· {HACKATHONS.length} HACKATHONS</span>
+                <span>LIVE MONGODB · {COURSES.length} COURSES · {HACKATHONS.length} HACKATHONS</span>
                 <span>THREE.JS WEBGL</span>
               </div>
             </div>
@@ -184,7 +184,7 @@ export default function Landing() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="font-mono text-xs font-semibold tracking-wider text-primary uppercase">
-                {COMPANIES.length} Real Tech Companies Â· {COMPANIES.filter((c) => c.greenhouseBoard).length} Live Greenhouse ATS Boards
+                {COMPANIES.length} Real Tech Companies · {COMPANIES.filter((c) => c.greenhouseBoard).length} Live Greenhouse ATS Boards
               </p>
               <h2 className="text-lg font-bold">Real engineering teams, official career portals & live synced openings</h2>
             </div>
@@ -213,7 +213,7 @@ export default function Landing() {
             <Badge variant="secondary" className="mx-auto w-fit">Why CareerUp Instead of LinkedIn</Badge>
             <h2 className="text-3xl font-extrabold tracking-tight">Everything students need to go from learning to hired</h2>
             <p className="mx-auto max-w-2xl text-muted-foreground">
-              Zero recruiter spam, zero paywalled insights â€” just hands-on tools engineered around shipping projects, drilling interviews, and tracking progress.
+              Zero recruiter spam, zero paywalled insights — just hands-on tools engineered around shipping projects, drilling interviews, and tracking progress.
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -239,7 +239,7 @@ export default function Landing() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-2xl font-extrabold tracking-tight">Live Verified Opportunities</h2>
-              <p className="text-sm text-muted-foreground">Pulled straight from MongoDB â€” sign up to unlock instant skill-match %, playbooks & 1-click tracking.</p>
+              <p className="text-sm text-muted-foreground">Pulled straight from MongoDB — sign up to unlock instant skill-match %, playbooks & 1-click tracking.</p>
             </div>
             <Button variant="outline" asChild>
               <Link to={me ? '/jobs' : '/signup'}>Explore all {JOBS.length + INTERNSHIPS.length} openings <ArrowRight /></Link>
@@ -253,7 +253,7 @@ export default function Landing() {
                     <CompanyLogo name={job.company} />
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{job.title}</p>
-                      <p className="truncate text-xs text-muted-foreground">{job.company} Â· {job.location}</p>
+                      <p className="truncate text-xs text-muted-foreground">{job.company} · {job.location}</p>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -275,7 +275,7 @@ export default function Landing() {
                     <CompanyLogo name={intern.company} />
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{intern.title}</p>
-                      <p className="truncate text-xs text-muted-foreground">{intern.company} Â· {intern.duration}</p>
+                      <p className="truncate text-xs text-muted-foreground">{intern.company} · {intern.duration}</p>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -299,7 +299,7 @@ export default function Landing() {
             </span>
             <h2 className="text-2xl font-extrabold tracking-tight md:text-3xl">Engineered like a real developer platform</h2>
             <p className="text-sm text-muted-foreground">
-              Every action persists cleanly to MongoDB through Express REST APIs secured with bcrypt, JWT, Zod validation, Helmet, and Rate Limiting â€” paired with Socket.IO live presence and Three.js WebGL visuals.
+              Every action persists cleanly to MongoDB through Express REST APIs secured with bcrypt, JWT, Zod validation, Helmet, and Rate Limiting — paired with Socket.IO live presence and Three.js WebGL visuals.
             </p>
             <div className="flex flex-wrap gap-2">
               {STACK.map((tech) => (
@@ -312,7 +312,7 @@ export default function Landing() {
               <Building2 className="size-4 text-primary" /> Join {COLLEGES.length} campuses already on CareerUp
             </div>
             <p className="text-xs text-muted-foreground">
-              Pick your college and target role track in under 30 seconds â€” start logging daily sprints and shipping builds today.
+              Pick your college and target role track in under 30 seconds — start logging daily sprints and shipping builds today.
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               <Button className="flex-1" asChild><Link to="/signup"><Code2 /> Create Free Account</Link></Button>
@@ -324,7 +324,7 @@ export default function Landing() {
 
       <footer className="border-t bg-card/60 py-6">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 text-xs text-muted-foreground md:px-6">
-          <span className="flex items-center gap-2 font-semibold text-foreground"><BarChart3 className="size-4 text-primary" /> CareerUp Launchpad Â· MERN Stack</span>
+          <span className="flex items-center gap-2 font-semibold text-foreground"><BarChart3 className="size-4 text-primary" /> CareerUp Launchpad · MERN Stack</span>
           <div className="flex items-center gap-4">
             <Link to="/welcome" className="hover:text-foreground">Home</Link>
             <Link to="/signup" className="hover:text-foreground">Sign Up</Link>

@@ -1,4 +1,4 @@
-ï»¿// Builds the AppState document the React client renders, scoped to the signed-in user.
+﻿// Builds the AppState document the React client renders, scoped to the signed-in user.
 import * as M from '../models/index.js';
 import { out } from './util.js';
 

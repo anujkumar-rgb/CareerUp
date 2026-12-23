@@ -41,7 +41,7 @@ export default function Messages() {
         subtitle="Real-time chat powered by Socket.IO"
         actions={
           <Badge variant={socketConnected ? 'success' : 'secondary'} className="gap-1.5 font-mono text-xs">
-            <Wifi className="size-3.5" /> {socketConnected ? `Live Â· ${onlineUserIds.length} online` : 'Connectingâ€¦'}
+            <Wifi className="size-3.5" /> {socketConnected ? `Live · ${onlineUserIds.length} online` : 'Connecting…'}
           </Badge>
         }
       />
@@ -60,7 +60,7 @@ export default function Messages() {
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">{u?.name}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{typingUsers[id] ? 'Typingâ€¦' : (last(id)?.text ?? 'Say hello')}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{typingUsers[id] ? 'Typing…' : (last(id)?.text ?? 'Say hello')}</span>
                     </span>
                   </button>
                 </li>
@@ -76,7 +76,7 @@ export default function Messages() {
                 </span>
                 <div>
                   <span className="block font-medium">{peer?.name ?? 'Select a chat'}</span>
-                  {peer && <span className="text-xs text-muted-foreground">{peerTyping ? 'Typingâ€¦' : peerOnline ? 'Online now' : 'Offline'}</span>}
+                  {peer && <span className="text-xs text-muted-foreground">{peerTyping ? 'Typing…' : peerOnline ? 'Online now' : 'Offline'}</span>}
                 </div>
               </div>
             </div>
@@ -84,7 +84,7 @@ export default function Messages() {
               {thread.map((m) => (
                 <div key={m.id} className={cn('max-w-[75%] rounded-2xl px-3 py-2 text-sm', m.from === me?.id ? 'self-end bg-primary text-primary-foreground' : 'self-start bg-muted')}>{m.text}</div>
               ))}
-              {peerTyping && <div className="self-start rounded-2xl bg-muted px-3 py-2 text-xs text-muted-foreground italic">{peer?.name} is typingâ€¦</div>}
+              {peerTyping && <div className="self-start rounded-2xl bg-muted px-3 py-2 text-xs text-muted-foreground italic">{peer?.name} is typing…</div>}
               <div ref={end} />
             </div>
             <form
@@ -97,7 +97,7 @@ export default function Messages() {
                 }
               }}
             >
-              <Input value={text} onChange={(e) => onType(e.target.value)} placeholder="Type a messageâ€¦" aria-label="Message" disabled={!active} />
+              <Input value={text} onChange={(e) => onType(e.target.value)} placeholder="Type a message…" aria-label="Message" disabled={!active} />
               <Button type="submit" size="icon" disabled={!active || !text.trim()} aria-label="Send"><Send /></Button>
             </form>
           </div>

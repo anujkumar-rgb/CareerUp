@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
 import type {
-  AccentTheme, AgentMessage, AppState, AppStatus, Application, Certificate, CertificateCategory, CertificateTheme,
+  AccentTheme, AgentMessage, ApplicantDetails, AppState, AppStatus, Application, Certificate,
   Job, Internship, Launch, LaunchCommentKind,
   ListItem, MockSession, Playbook, Project, RoastRequest, SprintFocus, User, UserList, PostedOpportunity,
 } from '@/data/types';
@@ -319,6 +319,26 @@ function useStoreValue() {
     }
   };
 
+  const loginWithFirebase = async (
+    idToken: string,
+    extra?: { college?: string; targetRole?: string; gradYear?: number },
+  ): Promise<GoogleLoginOutcome> => {
+    try {
+      const res = await api.post<{ token?: string; requiresMfa?: boolean; challengeId?: string; email?: string; isNewUser?: boolean }>(
+        '/auth/firebase',
+        { idToken, ...extra },
+      );
+      if (res.requiresMfa && res.challengeId) {
+        return { ok: true, requiresMfa: true, challengeId: res.challengeId, email: res.email || '' };
+      }
+      if (!res.token) return fail('Missing authentication token.');
+      await hydrateAfterToken(res.token);
+      return { ok: true, isNewUser: res.isNewUser };
+    } catch (e) {
+      return fail(errorMessage(e));
+    }
+  };
+
   const loginWithGoogleDemo = async (payload: {
     email: string;
     name: string;
@@ -531,19 +551,45 @@ function useStoreValue() {
     sync(() => api.post('/applications/save', { id, listId, jobId, jobType }));
     return ok;
   };
-  const applyTo = (jobId: string, jobType: 'job' | 'internship'): Result => {
+  const applyTo = (jobId: string, jobType: 'job' | 'internship', applicant?: ApplicantDetails): Result => {
     if (!me) return fail('Please log in.');
     const existing = applicationFor(jobId);
     if (existing?.applied) return fail('You have already applied to this listing.');
     const id = uid('app');
+    const submittedApplicant = applicant ? { ...applicant, submittedAt: nowIso() } : undefined;
+    const notesFromCover = applicant?.coverNote ? `Submitted note: ${applicant.coverNote.slice(0, 300)}` : '';
     update((s) => {
       if (existing) {
-        return { ...s, applications: s.applications.map((a) => (a.id === existing.id ? { ...a, status: 'Applied', applied: true, updatedAt: nowIso() } : a)) };
+        return {
+          ...s,
+          applications: s.applications.map((a) => (
+            a.id === existing.id
+              ? {
+                  ...a,
+                  status: 'Applied',
+                  applied: true,
+                  updatedAt: nowIso(),
+                  ...(submittedApplicant ? { applicant: submittedApplicant } : {}),
+                  ...(!a.notes && notesFromCover ? { notes: notesFromCover } : {}),
+                }
+              : a
+          )),
+        };
       }
-      const app: Application = { id, userId: me.id, jobId, jobType, status: 'Applied', updatedAt: nowIso(), notes: '', applied: true };
+      const app: Application = {
+        id,
+        userId: me.id,
+        jobId,
+        jobType,
+        status: 'Applied',
+        updatedAt: nowIso(),
+        notes: notesFromCover,
+        applied: true,
+        ...(submittedApplicant ? { applicant: submittedApplicant } : {}),
+      };
       return { ...s, applications: [...s.applications, app] };
     });
-    sync(() => api.post('/applications/apply', { id, jobId, jobType }));
+    sync(() => api.post('/applications/apply', { id, jobId, jobType, ...(applicant ? { applicant } : {}) }));
     return ok;
   };
   const moveApplication = (id: string, status: AppStatus) => {
@@ -563,6 +609,13 @@ function useStoreValue() {
   };
 
   // ---------- learning / roadmap ----------
+  const announceAwardedCert = (res: unknown) => {
+    const awarded = (res as { awardedCertificate?: { isNew?: boolean; upgraded?: boolean; certificate?: Certificate } } | null)?.awardedCertificate;
+    if (awarded?.certificate && (awarded.isNew || awarded.upgraded)) {
+      window.dispatchEvent(new CustomEvent('careerup:cert-awarded', { detail: awarded.certificate }));
+    }
+  };
+
   const setCourseProgress = (courseId: string, status: 'started' | 'completed' | null) => {
     if (!me) return;
     update((s) => {
@@ -570,7 +623,10 @@ function useStoreValue() {
       if (status) mine[courseId] = status; else delete mine[courseId];
       return { ...s, courseProgress: { ...s.courseProgress, [me.id]: mine } };
     });
-    sync(() => api.put(`/progress/courses/${encodeURIComponent(courseId)}`, { status }));
+    sync(async () => {
+      const res = await api.put(`/progress/courses/${encodeURIComponent(courseId)}`, { status });
+      announceAwardedCert(res);
+    });
   };
   const roadmapDone = (role: string) => (me ? state.roadmapProgress[me.id]?.[role] ?? [] : []);
   const toggleRoadmapStep = (role: string, idx: number) => {
@@ -582,15 +638,18 @@ function useStoreValue() {
       mine[role] = Array.from(done).sort((a, b) => a - b);
       const total = ROADMAPS.find((r) => r.role === role)?.steps.length ?? 0;
       const pct = roadmapProgress(done.size, total);
-      const earned = ROADMAP_MILESTONES.filter((m) => pct >= m).map((m) => `${role} Â· ${m}%`);
-      const keep = (s.badges[me.id] ?? []).filter((b) => !b.startsWith(`${role} Â· `));
+      const earned = ROADMAP_MILESTONES.filter((m) => pct >= m).map((m) => `${role} · ${m}%`);
+      const keep = (s.badges[me.id] ?? []).filter((b) => !b.startsWith(`${role} · `));
       return {
         ...s,
         roadmapProgress: { ...s.roadmapProgress, [me.id]: mine },
         badges: { ...s.badges, [me.id]: [...keep, ...earned] },
       };
     });
-    sync(() => api.post(`/progress/roadmaps/${encodeURIComponent(role)}/steps/${idx}/toggle`));
+    sync(async () => {
+      const res = await api.post(`/progress/roadmaps/${encodeURIComponent(role)}/steps/${idx}/toggle`);
+      announceAwardedCert(res);
+    });
   };
 
   // ---------- communities & groups ----------
@@ -677,7 +736,10 @@ function useStoreValue() {
         ? { ...s.badges, [me.id]: [...(s.badges[me.id] ?? []), `${skill} Quiz Pass`] }
         : s.badges,
     }));
-    sync(() => api.post(`/quizzes/${encodeURIComponent(skill)}/submit`, { id, responses }));
+    sync(async () => {
+      const res = await api.post(`/quizzes/${encodeURIComponent(skill)}/submit`, { id, responses });
+      announceAwardedCert(res);
+    });
     return passed;
   };
 
@@ -732,15 +794,15 @@ function useStoreValue() {
     update((s) => ({ ...s, postedOpportunities: [created, ...s.postedOpportunities] }));
     sync(() => api.post('/opportunities', created));
   };
-  const registerEvent = (id: string) => {
+  const registerEvent = (id: string, details?: ApplicantDetails) => {
     if (!me) return;
     update((s) => ({ ...s, eventRegs: { ...s.eventRegs, [me.id]: Array.from(new Set([...(s.eventRegs[me.id] ?? []), id])) } }));
-    sync(() => api.post(`/registrations/events/${encodeURIComponent(id)}`));
+    sync(() => api.post(`/registrations/events/${encodeURIComponent(id)}`, details ? { details } : undefined));
   };
-  const registerHackathon = (id: string) => {
+  const registerHackathon = (id: string, details?: ApplicantDetails) => {
     if (!me) return;
     update((s) => ({ ...s, hackathonRegs: { ...s.hackathonRegs, [me.id]: Array.from(new Set([...(s.hackathonRegs[me.id] ?? []), id])) } }));
-    sync(() => api.post(`/registrations/hackathons/${encodeURIComponent(id)}`));
+    sync(() => api.post(`/registrations/hackathons/${encodeURIComponent(id)}`, details ? { details } : undefined));
   };
   const toggleReminder = (id: string) => {
     if (!me) return;
@@ -968,27 +1030,16 @@ function useStoreValue() {
     sync(() => api.del('/agent/history'));
   };
 
-  // ---------- Verifiable Certificates & QR Credentials ----------
-  const issueCertificate = async (payload: {
-    field: string;
-    category: CertificateCategory;
-    skillsVerified: string[];
-    theme: CertificateTheme;
-  }): Promise<{ ok: true; certificate: Certificate } | { ok: false; error: string }> => {
+  // ---------- Organization-Issued Certificates & QR Credentials ----------
+  const syncCertificates = async (): Promise<{ ok: true; newlyIssuedCount: number; newlyIssued: Certificate[] } | { ok: false; error: string }> => {
     if (!me) return { ok: false, error: 'Please sign in first.' };
     try {
-      const res = await api.post<{ ok: true; certificate: Certificate }>('/certificates', payload);
-      update((s) => ({ ...s, certificates: [res.certificate, ...s.certificates.filter((c) => c.id !== res.certificate.id)] }));
+      const res = await api.post<{ ok: true; newlyIssuedCount: number; newlyIssued: Certificate[]; certificates: Certificate[] }>('/certificates/sync', {});
       await refresh();
-      return { ok: true, certificate: res.certificate };
+      return { ok: true, newlyIssuedCount: res.newlyIssuedCount, newlyIssued: res.newlyIssued };
     } catch (e) {
       return { ok: false, error: errorMessage(e) };
     }
-  };
-
-  const deleteCertificate = (id: string) => {
-    update((s) => ({ ...s, certificates: s.certificates.filter((c) => c.id !== id) }));
-    sync(() => api.del(`/certificates/${encodeURIComponent(id)}`));
   };
 
   const deleteAccount = () => {
@@ -1003,7 +1054,7 @@ function useStoreValue() {
   return {
     state, me, loading, accent, setAccentTheme, onlineUserIds, socketConnected, typingUsers, emitTyping,
     update, userById, connectionBetween, isConnected, connectionsOf, pendingIncoming,
-    allJobs, allInternships, canViewProfile, userPoints, userStreak, login, verifyMfaLogin, loginWithGoogle, loginWithGoogleDemo, register, logout,
+    allJobs, allInternships, canViewProfile, userPoints, userStreak, login, verifyMfaLogin, loginWithGoogle, loginWithFirebase, loginWithGoogleDemo, register, logout,
     updateProfile, uploadAvatar, uploadResume, addSkill, removeSkill, sendRequest, respondToRequest, endorse, saveProject,
     deleteProject, myLists, createList, deleteList, addToList, removeFromList, isSaved,
     myApplications, applicationFor, saveListing, applyTo, moveApplication, setApplicationNotes,
@@ -1017,7 +1068,7 @@ function useStoreValue() {
     createMockSession, bookMockSession, completeMockSession, deleteMockSession,
     createRoast, addRoastFeedback, createPlaybook, togglePlaybookHelpful, logSprint,
     toggleFollowCompany, syncLiveCompanies, askAgent, clearAgentHistory,
-    issueCertificate, deleteCertificate,
+    syncCertificates,
   };
 }
 

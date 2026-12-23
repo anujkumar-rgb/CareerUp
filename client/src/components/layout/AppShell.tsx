@@ -1,8 +1,8 @@
 // CareerUp AppShell: distinctive Emerald Launch brand bar, live Streak & XP pill, accent switcher, and Launchpad-first sidebar.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Bell, Bot, Flame, LogOut, Menu, Moon, Rocket, Search, Sparkles, Sun, UserPlus, User as UserIcon, Wifi, Zap } from 'lucide-react';
+import { Bell, Bot, Flame, LogOut, Menu, Moon, Rocket, Search, Sparkles, Sun, UserPlus, User as UserIcon, Wifi, WifiOff, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { UserAvatar } from '@/components/common';
 import AgentChat from '@/components/AgentChat';
+import CommandPalette from '@/components/CommandPalette';
 import { careerLevel } from '@/lib/rules';
 import { useStore } from '@/store';
 import type { AccentTheme } from '@/data/types';
@@ -81,33 +82,52 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
         </div>
         <p className="text-xs font-medium text-primary">{lvl.title}</p>
         <Progress value={lvl.progress} className="h-1.5" aria-label="Builder level progress" />
-        <span className="text-[11px] text-muted-foreground">Ship a build (+12 XP) â†’</span>
+        <span className="text-[11px] text-muted-foreground">Ship a build (+12 XP) →</span>
       </NavLink>
       <span className="sr-only">{state.theme}</span>
     </nav>
   );
 }
 
-function TopBar({ onMenu }: { onMenu: () => void }) {
+function TopBar({ onMenu, onCommandOpen }: { onMenu: () => void; onCommandOpen: () => void }) {
   const { me, logout, unreadCount, pendingIncoming, toggleTheme, state, accent, setAccentTheme, userPoints, userStreak, socketConnected, onlineUserIds } = useStore();
   const navigate = useNavigate();
   const location = useLocation();
   const [q, setQ] = useState('');
+  const searchTimerRef = useRef<number | null>(null);
   const points = me ? userPoints(me.id) : 0;
   const streak = me ? userStreak(me.id) : 0;
 
   useEffect(() => {
-    if (!location.pathname.startsWith('/search')) return;
-    const params = new URLSearchParams(location.search);
-    setQ(params.get('q') ?? '');
+    if (searchTimerRef.current !== null) {
+      window.clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
+    if (location.pathname.startsWith('/search')) {
+      const params = new URLSearchParams(location.search);
+      setQ(params.get('q') ?? '');
+    } else {
+      setQ('');
+    }
   }, [location.pathname, location.search]);
 
-  useEffect(() => {
-    const trimmed = q.trim();
+  useEffect(() => () => {
+    if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
+  }, []);
+
+  const handleSearchChange = (value: string) => {
+    setQ(value);
+    if (searchTimerRef.current !== null) {
+      window.clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
+    const trimmed = value.trim();
     if (!trimmed) return;
-    const t = setTimeout(() => navigate(`/search?q=${encodeURIComponent(trimmed)}`), 300);
-    return () => clearTimeout(t);
-  }, [q, navigate]);
+    searchTimerRef.current = window.setTimeout(() => {
+      searchTimerRef.current = null;
+      navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+    }, 300);
+  };
 
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b bg-card/95 px-4 backdrop-blur">
@@ -120,17 +140,30 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
         className="relative mx-auto w-full max-w-lg"
         onSubmit={(e) => {
           e.preventDefault();
+          if (searchTimerRef.current !== null) {
+            window.clearTimeout(searchTimerRef.current);
+            searchTimerRef.current = null;
+          }
           if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}`);
         }}
       >
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search ships, playbooks, jobs, internships, peopleâ€¦"
-          className="rounded-full bg-muted pl-9"
+          onChange={(e) => handleSearchChange(e.target.value)}
+          placeholder="Search ships, playbooks, jobs, courses, people…"
+          className="rounded-full bg-muted pr-20 pl-9"
           aria-label="Global search"
         />
+        <button
+          type="button"
+          onClick={onCommandOpen}
+          className="absolute top-1/2 right-2 hidden -translate-y-1/2 items-center gap-1 rounded-full border bg-background px-2 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground transition hover:border-primary/60 hover:text-foreground sm:inline-flex"
+          title="Open Command Palette (Ctrl+K)"
+          aria-label="Open Command Palette"
+        >
+          Ctrl K
+        </button>
       </form>
       <div className="flex items-center gap-1.5">
         {me && (
@@ -212,11 +245,29 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
 export function AppShell() {
   const [open, setOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [offline, setOffline] = useState(() => (typeof navigator !== 'undefined' ? !navigator.onLine : false));
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    const goOffline = () => setOffline(true);
+    const goOnline = () => setOffline(false);
+    window.addEventListener('offline', goOffline);
+    window.addEventListener('online', goOnline);
+    return () => {
+      window.removeEventListener('offline', goOffline);
+      window.removeEventListener('online', goOnline);
+    };
+  }, []);
   return (
     <div className="min-h-screen bg-background">
-      <TopBar onMenu={() => setOpen(true)} />
+      <TopBar onMenu={() => setOpen(true)} onCommandOpen={() => setCmdOpen(true)} />
+      {offline && (
+        <div role="status" className="flex items-center justify-center gap-2 border-b bg-amber-500/15 px-4 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-200">
+          <WifiOff className="size-3.5" /> Offline mode — viewing cached CareerUp content. Reconnect to sync changes.
+        </div>
+      )}
+      <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} onOpenAgent={() => setAgentOpen(true)} />
       <div className="mx-auto flex max-w-[1520px]">
         <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r bg-sidebar p-3 lg:block">
           <NavItems />

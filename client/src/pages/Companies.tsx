@@ -56,7 +56,7 @@ export function Companies() {
     <>
       <PageHeader
         title="Companies Hub"
-        subtitle={`${list.length} real Indian & global tech companies Â· ${liveConnectedCount} connected directly to live Greenhouse ATS boards`}
+        subtitle={`${list.length} real Indian & global tech companies · ${liveConnectedCount} connected directly to live Greenhouse ATS boards`}
         actions={
           <LoadingButton loading={syncing} onClick={handleSync}>
             <RefreshCw className="size-4" /> Sync Live ATS Openings
@@ -67,7 +67,7 @@ export function Companies() {
       <div className="grid gap-3 md:grid-cols-[1fr_auto_auto]">
         <div className="relative">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search company, tech stack, or cityâ€¦" aria-label="Search companies" />
+          <Input className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search company, tech stack, or city…" aria-label="Search companies" />
         </div>
         <Button variant={liveOnly ? 'default' : 'outline'} onClick={() => setLiveOnly((v) => !v)}>
           <Radio className="size-4" /> Live ATS ({liveConnectedCount})
@@ -104,7 +104,7 @@ export function Companies() {
                         <Link to={`/companies/${co.id}`} className="truncate text-base font-bold hover:underline">{co.name}</Link>
                         <BadgeCheck className="size-4 shrink-0 text-success" />
                       </div>
-                      <p className="truncate text-xs text-muted-foreground">{co.industry} Â· <MapPin className="inline size-3" /> {co.hq}</p>
+                      <p className="truncate text-xs text-muted-foreground">{co.industry} · <MapPin className="inline size-3" /> {co.hq}</p>
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         {co.greenhouseBoard && <Badge variant="success" className="gap-1 font-mono text-[10px]"><Radio className="size-2.5" /> Live ATS</Badge>}
                         {co.avgCTC && <Badge variant="outline" className="text-[10px]">{co.avgCTC}</Badge>}
@@ -120,7 +120,7 @@ export function Companies() {
 
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
                     <span className="text-xs text-muted-foreground">
-                      <strong className="text-foreground">{openJobs + openInterns}</strong> openings{pbCount > 0 ? ` Â· ${pbCount} playbook${pbCount === 1 ? '' : 's'}` : ''}
+                      <strong className="text-foreground">{openJobs + openInterns}</strong> openings{pbCount > 0 ? ` · ${pbCount} playbook${pbCount === 1 ? '' : 's'}` : ''}
                     </span>
                     <div className="flex gap-1.5">
                       <Button size="sm" variant={following ? 'secondary' : 'outline'} onClick={() => toggleFollowCompany(co.id)}>
@@ -180,7 +180,7 @@ export function CompanyDetails() {
                 {co.greenhouseBoard && <Badge variant="success" className="gap-1 font-mono text-xs"><Radio className="size-3" /> Live Greenhouse ATS</Badge>}
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                <MapPin className="inline size-3.5" /> {co.hq} Â· <Users className="inline size-3.5" /> {co.size} employees Â· {co.followers.length} CareerUp followers
+                <MapPin className="inline size-3.5" /> {co.hq} · <Users className="inline size-3.5" /> {co.size} employees · {co.followers.length} CareerUp followers
               </p>
               <p className="mt-2 max-w-2xl text-sm">{co.about}</p>
             </div>
@@ -246,8 +246,8 @@ export function CompanyDetails() {
                 <p className="text-sm text-muted-foreground">No playbooks yet for {co.name}. <Link to="/playbooks" className="text-primary underline">Share one</Link>.</p>
               ) : playbooks.map((pb) => (
                 <div key={pb.id} className="rounded-lg border p-3 text-xs">
-                  <p className="font-semibold">{pb.role} Â· <Badge variant="outline">{pb.difficulty}</Badge></p>
-                  {pb.rounds.length > 0 && <p className="mt-1 text-muted-foreground">{pb.rounds.join(' â†’ ')}</p>}
+                  <p className="font-semibold">{pb.role} · <Badge variant="outline">{pb.difficulty}</Badge></p>
+                  {pb.rounds.length > 0 && <p className="mt-1 text-muted-foreground">{pb.rounds.join(' → ')}</p>}
                   <p className="mt-1.5">{pb.tips}</p>
                 </div>
               ))}

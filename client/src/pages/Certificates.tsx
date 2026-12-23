@@ -1,48 +1,38 @@
-// Verifiable Certificate Generator & Scannable QR Credential Studio (/certificates).
+// Organization-Issued Certificates & Scannable QR Credential Vault (/certificates).
+// Certificates are automatically generated & JWS-signed by CareerUp Launchpad Authority when students complete
+// verified courses, pass server-graded skill quizzes (>=80%), or finish 100% of a role roadmap.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Award, Check, Copy, Download, ExternalLink, FileImage, FileText, Loader2, Plus, QrCode, ShieldCheck,
-  Smartphone, Sparkles, Trash2, Wifi, X,
+  ArrowRight, Award, BookOpen, Check, CheckCircle2, ClipboardCheck, Copy, Download, ExternalLink, FileImage,
+  FileText, Lock, Map, QrCode, RefreshCw, ShieldCheck, Smartphone, Wifi,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader, EmptyState } from '@/components/common';
 import CertificatePreview from '@/components/CertificatePreview';
 import { useToast } from '@/components/ui/toaster';
 import { useStore } from '@/store';
-import { COURSES, QUIZZES, ROLES } from '@/data/catalog';
+import { COURSES, QUIZZES, ROADMAPS } from '@/data/catalog';
 import { api } from '@/lib/api';
-import { skillGap } from '@/lib/rules';
+import { QUIZ_PASS_PERCENT, roadmapProgress } from '@/lib/rules';
 import {
-  CERT_THEMES, buildQrPayload, buildVerifyUrl, downloadCertificatePdf, downloadCertificatePng, formatCertDate,
+  buildQrPayload, buildVerifyUrl, downloadCertificatePdf, downloadCertificatePng, formatCertDate,
   generateQrDataUrl, type QrMode,
 } from '@/lib/certificate';
-import type { Certificate, CertificateCategory, CertificateTheme } from '@/data/types';
-
-const CATEGORIES: CertificateCategory[] = ['Role Track', 'Skill Mastery', 'Course Completion', 'Custom Field'];
-const THEMES: CertificateTheme[] = ['emerald', 'obsidian', 'violet'];
+import type { Certificate } from '@/data/types';
 
 export default function Certificates() {
-  const { me, state, issueCertificate, deleteCertificate } = useStore();
+  const { me, state, roadmapDone, syncCertificates } = useStore();
   const toast = useToast();
 
   const myCerts = useMemo(
     () => (me ? (state.certificates ?? []).filter((c) => c.userId === me.id) : []),
     [me, state.certificates],
   );
-
-  // Generator form state
-  const [category, setCategory] = useState<CertificateCategory>('Role Track');
-  const [selectedField, setSelectedField] = useState<string>(() => me?.targetRole || ROLES[0]?.name || 'Full Stack Intern');
-  const [customField, setCustomField] = useState('');
-  const [theme, setTheme] = useState<CertificateTheme>('emerald');
-  const [skills, setSkills] = useState<string[]>([]);
-  const [newSkill, setNewSkill] = useState('');
-  const [issuing, setIssuing] = useState(false);
 
   // Selected certificate & QR options
   const [activeId, setActiveId] = useState<string>('');
@@ -52,6 +42,7 @@ export default function Certificates() {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [showPayload, setShowPayload] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     void api.get<{ lanIp: string | null; port: number }>('/certificates/host-info')
@@ -59,60 +50,11 @@ export default function Certificates() {
       .catch(() => null);
   }, []);
 
-  // Keep activeId pointed to a valid issued certificate
   const activeCert: Certificate | null = useMemo(
     () => myCerts.find((c) => c.id === activeId) ?? myCerts[0] ?? null,
     [myCerts, activeId],
   );
 
-  // Field options based on selected category
-  const fieldOptions = useMemo(() => {
-    if (category === 'Role Track') return ROLES.map((r) => r.name);
-    if (category === 'Skill Mastery') {
-      const set = new Set<string>([...QUIZZES.map((q) => q.skill), ...(me?.skills ?? [])]);
-      return [...set];
-    }
-    if (category === 'Course Completion') return COURSES.map((c) => c.title);
-    return [];
-  }, [category, me?.skills]);
-
-  // Sync default field & suggested skills when category or field changes
-  useEffect(() => {
-    if (category !== 'Custom Field' && fieldOptions.length > 0 && !fieldOptions.includes(selectedField)) {
-      setSelectedField(fieldOptions[0]);
-    }
-  }, [category, fieldOptions, selectedField]);
-
-  const effectiveField = category === 'Custom Field' ? customField.trim() : selectedField;
-
-  useEffect(() => {
-    if (!me) return;
-    if (category === 'Role Track') {
-      const role = ROLES.find((r) => r.name === selectedField);
-      if (role) {
-        const gap = skillGap(me.skills, role);
-        setSkills(gap.matched.length ? gap.matched : role.skills.slice(0, 5));
-        return;
-      }
-    }
-    if (category === 'Course Completion') {
-      const course = COURSES.find((c) => c.title === selectedField);
-      if (course) {
-        setSkills(course.skills);
-        return;
-      }
-    }
-    if (category === 'Skill Mastery' && selectedField) {
-      const extra = me.skills.filter((s) => s.toLowerCase() !== selectedField.toLowerCase()).slice(0, 4);
-      setSkills([selectedField, ...extra]);
-      return;
-    }
-    if (category === 'Custom Field' && skills.length === 0) {
-      setSkills(me.skills.slice(0, 5));
-    }
-  }, [category, selectedField, me]);
-
-  // Build verification URL + real scannable QR data URL whenever activeCert or QR settings change
   const qrOrigin = useMemo(() => {
     if (useLanHost && lanInfo.lanIp) return `http://${lanInfo.lanIp}:${lanInfo.port}`;
     return window.location.origin;
@@ -142,39 +84,33 @@ export default function Certificates() {
 
   if (!me) return null;
 
-  const previewRole = category === 'Role Track' ? ROLES.find((r) => r.name === selectedField) : null;
-  const previewGap = previewRole ? skillGap(me.skills, previewRole) : null;
+  const myCourseProgress = state.courseProgress[me.id] ?? {};
+  const myPassedQuizzes = state.quizResults.filter((r) => r.userId === me.id && r.passed);
 
-  const addCustomSkill = () => {
-    const trimmed = newSkill.trim();
-    if (!trimmed) return;
-    if (!skills.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
-      setSkills((prev) => [...prev, trimmed].slice(0, 12));
-    }
-    setNewSkill('');
+  const findCert = (category: Certificate['category'], field: string) =>
+    myCerts.find((c) => c.category === category && c.field.toLowerCase() === field.toLowerCase())
+    ?? myCerts.find((c) => c.field.toLowerCase() === field.toLowerCase());
+
+  const bestQuizPct = (skill: string) => {
+    const rows = myPassedQuizzes.filter((q) => q.skill.toLowerCase() === skill.toLowerCase() && q.total > 0);
+    if (!rows.length) return null;
+    return Math.max(...rows.map((q) => Math.round((q.score / q.total) * 100)));
   };
 
-  const handleIssue = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!effectiveField) {
-      toast('Enter or choose a required field first.', 'error');
-      return;
-    }
-    setIssuing(true);
-    const res = await issueCertificate({
-      field: effectiveField,
-      category,
-      skillsVerified: skills.length ? skills : [effectiveField],
-      theme,
-    });
-    setIssuing(false);
+  const handleSync = async () => {
+    setSyncing(true);
+    const res = await syncCertificates();
+    setSyncing(false);
     if (!res.ok) {
       toast(res.error, 'error');
       return;
     }
-    setActiveId(res.certificate.id);
-    if (category === 'Custom Field') setCustomField('');
-    toast(`Issued verified certificate ${res.certificate.id} for ${res.certificate.field}!`);
+    if (res.newlyIssuedCount > 0) {
+      setActiveId(res.newlyIssued[0].id);
+      toast(`CareerUp issued ${res.newlyIssuedCount} new official certificate${res.newlyIssuedCount === 1 ? '' : 's'} from your completed milestones!`);
+    } else {
+      toast('All completed milestones are already certified and up to date.');
+    }
   };
 
   const copyVerifyLink = async () => {
@@ -185,24 +121,32 @@ export default function Certificates() {
       toast('Verification URL copied to clipboard!');
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast('Could not copy automatically â€” copy from the URL preview below.', 'error');
+      toast('Could not copy automatically — copy from the URL preview below.', 'error');
     }
   };
+
+  const completedCoursesCount = COURSES.filter((c) => myCourseProgress[c.id] === 'completed').length;
+  const passedQuizzesCount = QUIZZES.filter((q) => bestQuizPct(q.skill) !== null).length;
+  const completedRoadmapsCount = ROADMAPS.filter((r) => roadmapProgress(roadmapDone(r.role).length, r.steps.length) === 100).length;
 
   return (
     <>
       <PageHeader
-        title="Verifiable Certificates & QR Credentials"
-        subtitle="Generate official CareerUp certificates for any required career field â€” complete with a real scannable QR code linked to your live MongoDB student profile."
+        title="Official Certificates & QR Credentials"
+        subtitle="Automatically issued and cryptographically signed (JWS-HS256) by CareerUp Launchpad Authority when you complete courses, pass skill quizzes, or finish role roadmaps."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="success" className="gap-1.5 font-mono text-xs">
-              <ShieldCheck className="size-3.5" /> {myCerts.length} Issued
+              <ShieldCheck className="size-3.5" /> Organization-Issued Only · {myCerts.length} Earned
             </Badge>
+            <Button size="sm" variant="outline" disabled={syncing} onClick={() => void handleSync()}>
+              <RefreshCw className={`size-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'Checking…' : 'Sync Milestones'}
+            </Button>
             {activeCert && (
               <Button size="sm" variant="outline" asChild>
                 <Link to={`/verify/${encodeURIComponent(activeCert.id)}`}>
-                  <ExternalLink className="size-3.5" /> Open Public Verification
+                  <ExternalLink className="size-3.5" /> Public Verification
                 </Link>
               </Button>
             )}
@@ -210,129 +154,136 @@ export default function Certificates() {
         }
       />
 
-      <div className="grid gap-6 xl:grid-cols-[360px_1fr]">
-        {/* Left: Generator Form */}
+      <div className="grid gap-6 xl:grid-cols-[390px_1fr]">
+        {/* Left: Automatic Organization Certification Pathways */}
         <Card className="h-fit">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="size-4 text-primary" /> Issue New Certificate
+              <ShieldCheck className="size-4 text-primary" /> Auto-Certification Pathways
             </CardTitle>
             <CardDescription>
-              Pick any required career track, skill, course, or custom field. Saved permanently in MongoDB.
+              Students cannot self-generate certificates. Complete any verified milestone below and the organization server issues your signed QR credential automatically.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <form onSubmit={handleIssue} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <Label>Certificate Category</Label>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {CATEGORIES.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setCategory(c)}
-                      className={`rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors ${
-                        category === c
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-border bg-background hover:bg-muted'
-                      }`}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
+          <CardContent className="flex flex-col gap-4">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-lg border bg-muted/40 p-2">
+                <p className="text-base font-bold text-primary">{completedCoursesCount}/{COURSES.length}</p>
+                <p className="text-[11px] text-muted-foreground">Courses</p>
               </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="cert-field">Required Field / Track</Label>
-                {category === 'Custom Field' ? (
-                  <Input
-                    id="cert-field"
-                    value={customField}
-                    onChange={(e) => setCustomField(e.target.value)}
-                    placeholder="e.g. MERN Stack Engineering, Cloud DevOps, GenAI..."
-                    required
-                  />
-                ) : (
-                  <select
-                    id="cert-field"
-                    value={selectedField}
-                    onChange={(e) => setSelectedField(e.target.value)}
-                    className="h-10 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {fieldOptions.map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
-                )}
-                {previewGap && (
-                  <p className="text-xs text-muted-foreground">
-                    Live MongoDB readiness for <strong>{selectedField}</strong>: <strong className="text-primary">{previewGap.match}%</strong> ({previewGap.matched.length}/{previewGap.matched.length + previewGap.missing.length} core skills matched)
-                  </p>
-                )}
+              <div className="rounded-lg border bg-muted/40 p-2">
+                <p className="text-base font-bold text-primary">{passedQuizzesCount}/{QUIZZES.length}</p>
+                <p className="text-[11px] text-muted-foreground">Quizzes</p>
               </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label>Verified Skills on Certificate ({skills.length})</Label>
-                <div className="flex flex-wrap gap-1.5">
-                  {skills.map((sk) => (
-                    <Badge key={sk} variant="secondary" className="gap-1 pr-1 text-xs">
-                      {sk}
-                      <button
-                        type="button"
-                        aria-label={`Remove ${sk}`}
-                        className="rounded-full p-0.5 hover:bg-background"
-                        onClick={() => setSkills((prev) => prev.filter((x) => x !== sk))}
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </Badge>
-                  ))}
-                </div>
-                <div className="mt-1 flex gap-1.5">
-                  <Input
-                    value={newSkill}
-                    onChange={(e) => setNewSkill(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomSkill(); } }}
-                    placeholder="Add skill (e.g. Docker, TypeScript)"
-                    className="h-8 text-xs"
-                  />
-                  <Button type="button" size="sm" variant="outline" className="h-8 px-2.5" onClick={addCustomSkill}>
-                    <Plus className="size-3.5" /> Add
-                  </Button>
-                </div>
+              <div className="rounded-lg border bg-muted/40 p-2">
+                <p className="text-base font-bold text-primary">{completedRoadmapsCount}/{ROADMAPS.length}</p>
+                <p className="text-[11px] text-muted-foreground">Roadmaps</p>
               </div>
+            </div>
 
-              <div className="flex flex-col gap-1.5">
-                <Label>Certificate Design Theme</Label>
-                <div className="grid grid-cols-3 gap-2">
-                  {THEMES.map((t) => {
-                    const pal = CERT_THEMES[t];
-                    return (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setTheme(t)}
-                        className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] font-medium transition-all ${
-                          theme === t ? 'border-primary ring-2 ring-primary/30' : 'border-border hover:bg-muted'
-                        }`}
-                      >
-                        <span
-                          className="h-4 w-full rounded"
-                          style={{ background: `linear-gradient(90deg, ${pal.borderOuter}, ${pal.accent})` }}
-                        />
-                        <span>{pal.name.split(' ')[0]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+            <Tabs defaultValue="quizzes" className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="quizzes" className="gap-1 text-xs"><ClipboardCheck className="size-3.5" /> Quizzes</TabsTrigger>
+                <TabsTrigger value="courses" className="gap-1 text-xs"><BookOpen className="size-3.5" /> Courses</TabsTrigger>
+                <TabsTrigger value="roadmaps" className="gap-1 text-xs"><Map className="size-3.5" /> Roadmaps</TabsTrigger>
+              </TabsList>
 
-              <Button type="submit" disabled={issuing} className="w-full">
-                {issuing ? <Loader2 className="size-4 animate-spin" /> : <Award className="size-4" />}
-                {issuing ? 'Issuing & Generating QRâ€¦' : 'Generate Verified Certificate'}
-              </Button>
-            </form>
+              <TabsContent value="quizzes" className="mt-3 flex max-h-[380px] flex-col gap-2 overflow-y-auto pr-1">
+                <p className="text-xs text-muted-foreground">
+                  Pass any server-graded assessment with <strong>{QUIZ_PASS_PERCENT}%+</strong> to auto-unlock a <strong>Skill Mastery</strong> certificate.
+                </p>
+                {QUIZZES.map((q) => {
+                  const pct = bestQuizPct(q.skill);
+                  const cert = findCert('Skill Mastery', q.skill);
+                  return (
+                    <div key={q.skill} className="flex items-center justify-between gap-2 rounded-lg border p-2.5 text-xs">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{q.skill}</p>
+                        <p className="text-muted-foreground">
+                          {pct !== null ? `Passed (${pct}%) · Auto-certified` : `Requires ≥${QUIZ_PASS_PERCENT}% on 5-question server quiz`}
+                        </p>
+                      </div>
+                      {cert ? (
+                        <Button size="sm" variant="secondary" className="h-7 shrink-0 text-xs" onClick={() => setActiveId(cert.id)}>
+                          <CheckCircle2 className="size-3.5 text-success" /> View
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="outline" className="h-7 shrink-0 text-xs" asChild>
+                          <Link to="/quizzes">Take Quiz <ArrowRight className="size-3" /></Link>
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+              </TabsContent>
+
+              <TabsContent value="courses" className="mt-3 flex max-h-[380px] flex-col gap-2 overflow-y-auto pr-1">
+                <p className="text-xs text-muted-foreground">
+                  Complete any course in the Learning Hub to auto-unlock a <strong>Course Completion</strong> certificate.
+                </p>
+                {COURSES.map((c) => {
+                  const status = myCourseProgress[c.id];
+                  const cert = findCert('Course Completion', c.title);
+                  return (
+                    <div key={c.id} className="flex items-center justify-between gap-2 rounded-lg border p-2.5 text-xs">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{c.title}</p>
+                        <p className="truncate text-muted-foreground">
+                          {status === 'completed' ? 'Completed · Auto-certified' : status === 'started' ? 'In progress · Finish to unlock' : `${c.provider} · ${c.level}`}
+                        </p>
+                      </div>
+                      {cert ? (
+                        <Button size="sm" variant="secondary" className="h-7 shrink-0 text-xs" onClick={() => setActiveId(cert.id)}>
+                          <CheckCircle2 className="size-3.5 text-success" /> View
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="outline" className="h-7 shrink-0 text-xs" asChild>
+                          <Link to={`/learning?course=${encodeURIComponent(c.id)}`}>
+                            {status === 'started' ? 'Finish' : 'Start'} <ArrowRight className="size-3" />
+                          </Link>
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+              </TabsContent>
+
+              <TabsContent value="roadmaps" className="mt-3 flex max-h-[380px] flex-col gap-2 overflow-y-auto pr-1">
+                <p className="text-xs text-muted-foreground">
+                  Finish <strong>100%</strong> of a Career Roadmap to auto-unlock an official <strong>Role Track</strong> certificate.
+                </p>
+                {ROADMAPS.map((r) => {
+                  const done = roadmapDone(r.role).length;
+                  const pct = roadmapProgress(done, r.steps.length);
+                  const cert = findCert('Role Track', r.role);
+                  return (
+                    <div key={r.role} className="flex flex-col gap-1.5 rounded-lg border p-2.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate font-semibold">{r.role}</p>
+                        {cert ? (
+                          <Button size="sm" variant="secondary" className="h-7 shrink-0 text-xs" onClick={() => setActiveId(cert.id)}>
+                            <CheckCircle2 className="size-3.5 text-success" /> View
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="outline" className="h-7 shrink-0 text-xs" asChild>
+                            <Link to="/roadmap">{pct}% · Continue</Link>
+                          </Button>
+                        )}
+                      </div>
+                      <Progress value={pct} className="h-1.5" aria-label={`${r.role} roadmap progress`} />
+                      <p className="text-[11px] text-muted-foreground">{done} of {r.steps.length} milestones completed</p>
+                    </div>
+                  );
+                })}
+              </TabsContent>
+            </Tabs>
+
+            <div className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
+              <Lock className="mt-0.5 size-3.5 shrink-0 text-primary" />
+              <span>
+                <strong>Tamper-Proof Issuance:</strong> Every official certificate is signed on the server with <code>JWS-HS256</code> and cannot be forged, self-minted, or deleted by students.
+              </span>
+            </div>
           </CardContent>
         </Card>
 
@@ -350,7 +301,6 @@ export default function Certificates() {
               {/* Action & QR Controls Card */}
               <Card>
                 <CardContent className="flex flex-col gap-4">
-                  {/* Download & Public Verify Toolbar */}
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       onClick={() => {
@@ -419,7 +369,7 @@ export default function Certificates() {
                     <p className="text-xs text-muted-foreground">
                       {qrMode === 'url'
                         ? 'Scanning opens the live public CareerUp Verification Portal with student bio, verified skills, badges, and shipped MongoDB projects.'
-                        : 'Encodes the student name, college, field, readiness score, verified skills, and verification link directly inside the QR matrix â€” readable by any phone camera even offline!'}
+                        : 'Encodes the student name, college, field, readiness score, verified skills, and verification link directly inside the QR matrix — readable by any phone camera even offline!'}
                     </p>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -456,24 +406,30 @@ export default function Certificates() {
           ) : (
             <EmptyState
               icon={<Award className="size-8" />}
-              title="No certificates issued yet"
-              hint="Select a required career field on the left and click Generate Verified Certificate to mint your first scannable QR credential."
+              title="No certificates earned yet"
+              hint="Complete a course, pass a skill quiz with 80%+, or finish a role roadmap — CareerUp will automatically generate and sign your verifiable QR certificate."
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button asChild><Link to="/quizzes">Take a Skill Quiz</Link></Button>
+                  <Button variant="outline" asChild><Link to="/learning">Explore Courses</Link></Button>
+                </div>
+              }
             />
           )}
         </div>
       </div>
 
-      {/* Bottom Gallery: Issued Certificates in MongoDB */}
+      {/* Bottom Gallery: Official Organization-Issued Certificates in MongoDB */}
       <div className="mt-2 flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold">Your Issued Certificates ({myCerts.length})</h2>
-          <p className="text-xs text-muted-foreground">Click any credential to preview, scan, or download</p>
+          <h2 className="text-base font-bold">Your Official Earned Certificates ({myCerts.length})</h2>
+          <p className="text-xs text-muted-foreground">Auto-issued by CareerUp Launchpad Authority · Click any credential to preview or download</p>
         </div>
 
         {myCerts.length === 0 ? (
           <Card>
             <CardContent className="text-sm text-muted-foreground">
-              Issued certificates will appear here with unique verification IDs and QR codes.
+              Official certificates automatically appear here the moment you finish a course, pass a quiz, or complete a roadmap.
             </CardContent>
           </Card>
         ) : (
@@ -490,7 +446,7 @@ export default function Certificates() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate font-bold">{c.field}</p>
-                        <p className="font-mono text-[11px] text-muted-foreground">{c.id} Â· {formatCertDate(c.issuedAt)}</p>
+                        <p className="font-mono text-[11px] text-muted-foreground">{c.id} · {formatCertDate(c.issuedAt)}</p>
                       </div>
                       <Badge variant="success" className="shrink-0 font-mono text-[11px]">{c.score}%</Badge>
                     </div>
@@ -508,19 +464,9 @@ export default function Certificates() {
                       >
                         <QrCode className="size-3.5" /> Verify Page
                       </Link>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="size-7 text-muted-foreground hover:text-destructive"
-                        aria-label={`Delete certificate ${c.id}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteCertificate(c.id);
-                          toast('Certificate removed');
-                        }}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
+                      <span className="inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
+                        <ShieldCheck className="size-3 text-success" /> Official · JWS
+                      </span>
                     </div>
                   </CardContent>
                 </Card>

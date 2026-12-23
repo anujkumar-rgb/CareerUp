@@ -4,13 +4,13 @@ CareerUp integrates battle-tested security and verification layers derived from 
 
 | Repository | GitHub Stars | Role in CareerUp |
 |---|---|---|
-| [`OWASP/CheatSheetSeries`](https://github.com/OWASP/CheatSheetSeries) | 34.6k â˜… | Application security controls, input sanitization, auth & session hardening |
-| [`authelia/authelia`](https://github.com/authelia/authelia) | 30.0k â˜… | RFC 6238 TOTP 2FA, single-use recovery codes, FIDO2/WebAuthn passkeys & brute-force login regulation (`423 Locked`) |
-| [`chaitin/SafeLine`](https://github.com/chaitin/SafeLine) | 23.7k â˜… | Express WAF pattern engine (SQLi, NoSQLi, XSS, RCE, LFI, SSRF, Prototype Pollution, Scanner blocking) |
-| [`cure53/DOMPurify`](https://github.com/cure53/DOMPurify) | 17.6k â˜… | Installed client-side XSS sanitizer (`dompurify` in `client/src/lib/sanitize.ts`) |
-| [`helmetjs/helmet`](https://github.com/helmetjs/helmet) | 10.8k â˜… | Installed Express HTTP security headers middleware |
-| [`panva/jose`](https://github.com/panva/jose) | 7.9k â˜… | Installed RFC 7515 Compact JWS (`HS256`) cryptographic certificate signing & public verification |
-| [`leizongmin/js-xss`](https://github.com/leizongmin/js-xss) | 5.3k â˜… | Installed server-side HTML/XSS input sanitizer (`xss` inside `server/src/lib/waf.js`) |
+| [`OWASP/CheatSheetSeries`](https://github.com/OWASP/CheatSheetSeries) | 34.6k ★ | Application security controls, input sanitization, auth & session hardening |
+| [`authelia/authelia`](https://github.com/authelia/authelia) | 30.0k ★ | RFC 6238 TOTP 2FA, single-use recovery codes, FIDO2/WebAuthn passkeys & brute-force login regulation (`423 Locked`) |
+| [`chaitin/SafeLine`](https://github.com/chaitin/SafeLine) | 23.7k ★ | Express WAF pattern engine (SQLi, NoSQLi, XSS, RCE, LFI, SSRF, Prototype Pollution, Scanner blocking) |
+| [`cure53/DOMPurify`](https://github.com/cure53/DOMPurify) | 17.6k ★ | Installed client-side XSS sanitizer (`dompurify` in `client/src/lib/sanitize.ts`) |
+| [`helmetjs/helmet`](https://github.com/helmetjs/helmet) | 10.8k ★ | Installed Express HTTP security headers middleware |
+| [`panva/jose`](https://github.com/panva/jose) | 7.9k ★ | Installed RFC 7515 Compact JWS (`HS256`) cryptographic certificate signing & public verification |
+| [`leizongmin/js-xss`](https://github.com/leizongmin/js-xss) | 5.3k ★ | Installed server-side HTML/XSS input sanitizer (`xss` inside `server/src/lib/waf.js`) |
 
 ## Layers Implemented
 

@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import * as M from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
-import { ah, bad, forbidden, newId, notFound, notify, oneOf, str, strArr } from '../lib/util.js';
+import { ah, bad, forbidden, newId, normalizeExternalUrl, notFound, notify, oneOf, str, strArr } from '../lib/util.js';
 import { messageSchema, validate } from '../lib/schemas.js';
 import { emitSync } from '../lib/realtime.js';
 
@@ -60,9 +60,9 @@ router.post('/projects', ah(async (req, res) => {
   const me = req.me;
   const data = {
     title: str(req.body.title, 150),
-    github: str(req.body.github, 300),
+    github: normalizeExternalUrl(req.body.github, { github: true, max: 300 }),
     stack: strArr(req.body.stack, 20),
-    demo: str(req.body.demo, 300),
+    demo: normalizeExternalUrl(req.body.demo, { max: 300 }),
     summary: str(req.body.summary, 1500),
   };
   if (!data.title) throw bad('Project title is required.');

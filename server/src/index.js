@@ -12,6 +12,7 @@ import { ensureSeeded } from './seed.js';
 import { AVATARS_DIR } from './lib/uploads.js';
 import { closeRealtime, getOnlineUserIds, initRealtime } from './lib/realtime.js';
 import { careerUpWafMiddleware } from './lib/waf.js';
+import { OPENAPI_SPEC, renderSwaggerExplorerHtml } from './lib/openapi.js';
 import coreRoutes from './routes/core.js';
 import networkRoutes from './routes/network.js';
 import careerRoutes from './routes/career.js';
@@ -51,6 +52,11 @@ app.get('/api/health', (_req, res) => res.json({
   onlineUsers: getOnlineUserIds().length,
   tools: ['socket.io', 'zod', 'helmet', 'express-rate-limit', 'multer', 'nodemailer', 'safeline-waf', 'jose', 'xss', 'totp-2fa', 'webauthn', 'google-oauth'],
 }));
+app.get('/api/openapi.json', (_req, res) => res.json(OPENAPI_SPEC));
+app.get('/api/docs', (_req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(renderSwaggerExplorerHtml());
+});
 app.use('/api/auth', authLimiter);
 app.use('/api', apiLimiter);
 app.use('/api', publicCertificateRoutes);

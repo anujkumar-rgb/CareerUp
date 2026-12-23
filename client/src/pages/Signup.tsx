@@ -153,7 +153,7 @@ export default function Signup() {
         <Card className="w-full max-w-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-2xl font-bold"><UserPlus className="size-5 text-primary" /> Create your CareerUp account</CardTitle>
-            <CardDescription>Pick your college and target track â€” your Command Center sets up automatically.</CardDescription>
+            <CardDescription>Pick your college and target track — your Command Center sets up automatically.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <GoogleAuthButton
@@ -254,7 +254,7 @@ export default function Signup() {
                     checked={form.openToInternships}
                     onCheckedChange={(v) => setForm({ ...form, openToInternships: v === true })}
                   />
-                  <Label htmlFor="su-oti" className="text-sm font-normal">Show â€œOpen to Internshipsâ€ badge on my profile</Label>
+                  <Label htmlFor="su-oti" className="text-sm font-normal">Show “Open to Internships” badge on my profile</Label>
                 </div>
 
                 {error && <FieldError>{error}</FieldError>}

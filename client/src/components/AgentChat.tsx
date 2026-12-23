@@ -40,8 +40,8 @@ function RichAgentText({ text }: { text: string }) {
         if (/^#{1,4}\s+/.test(trimmed)) {
           return <h3 key={idx} className="pt-1 text-sm font-bold text-primary">{renderInline(trimmed.replace(/^#{1,4}\s+/, ''))}</h3>;
         }
-        if (/^[-*â€¢]\s+/.test(trimmed)) {
-          return <p key={idx} className="pl-3">â€¢ {renderInline(trimmed.replace(/^[-*â€¢]\s+/, ''))}</p>;
+        if (/^[-*•]\s+/.test(trimmed)) {
+          return <p key={idx} className="pl-3">• {renderInline(trimmed.replace(/^[-*•]\s+/, ''))}</p>;
         }
         return <p key={idx}>{renderInline(trimmed)}</p>;
       })}
@@ -107,9 +107,9 @@ export default function AgentChat({ compact = false, onNavigate }: { compact?: b
               <Sparkles className="size-6" />
             </span>
             <div className="max-w-md">
-              <p className="text-base font-bold">Hey {me?.name.split(' ')[0] ?? 'there'} â€” how can I help you launch faster?</p>
+              <p className="text-base font-bold">Hey {me?.name.split(' ')[0] ?? 'there'} — how can I help you launch faster?</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                I have live access to your skills, target role, 40+ companies, live Greenhouse ATS jobs, playbooks, and tracker â€” and I can log sprints or save jobs for you.
+                I have live access to your skills, target role, 40+ companies, live Greenhouse ATS jobs, playbooks, and tracker — and I can log sprints or save jobs for you.
               </p>
             </div>
             <div className="flex max-w-lg flex-wrap justify-center gap-2">
@@ -138,7 +138,7 @@ export default function AgentChat({ compact = false, onNavigate }: { compact?: b
                       title={t.summary}
                       className="inline-flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 font-mono text-[10px] text-primary"
                     >
-                      <Zap className="size-2.5" /> {t.name} Â· {t.ms}ms
+                      <Zap className="size-2.5" /> {t.name} · {t.ms}ms
                     </span>
                   ))}
                   {m.mutated && (
@@ -180,7 +180,7 @@ export default function AgentChat({ compact = false, onNavigate }: { compact?: b
 
         {thinking && (
           <div className="flex items-center gap-2 self-start rounded-2xl border bg-muted/50 px-4 py-2.5 text-xs text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin text-primary" /> CareerPilot is running MongoDB toolsâ€¦
+            <Loader2 className="size-3.5 animate-spin text-primary" /> CareerPilot is running MongoDB tools…
           </div>
         )}
         <div ref={endRef} />
@@ -214,7 +214,7 @@ export default function AgentChat({ compact = false, onNavigate }: { compact?: b
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask CareerPilot: prep for Razorpay, match jobs, log a sprintâ€¦"
+          placeholder="Ask CareerPilot: prep for Razorpay, match jobs, log a sprint…"
           aria-label="Ask CareerPilot Agent"
           disabled={thinking}
         />
