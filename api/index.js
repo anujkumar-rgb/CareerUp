@@ -1,29 +1,8 @@
 // Vercel Serverless Entry Point for the CareerUp Express API.
-// Connects to MongoDB Atlas once per warm lambda instance and delegates all /api/* traffic to Express.
-import mongoose from 'mongoose';
-import app from '../server/src/index.js';
-import { config } from '../server/src/config.js';
-import { ensureSeeded } from '../server/src/seed.js';
-
-let readyPromise = null;
-
-async function ensureConnected() {
-  if (mongoose.connection.readyState === 1) return;
-  if (!readyPromise) {
-    readyPromise = mongoose
-      .connect(config.mongoUri)
-      .then(async () => {
-        if (config.seedOnStart) await ensureSeeded();
-      })
-      .catch((err) => {
-        readyPromise = null;
-        throw err;
-      });
-  }
-  await readyPromise;
-}
+// Uses server/src/index.js's connectDatabase() so the exact same Mongoose instance as all models is connected.
+import app, { connectDatabase } from '../server/src/index.js';
 
 export default async function handler(req, res) {
-  await ensureConnected();
+  await connectDatabase();
   return app(req, res);
 }

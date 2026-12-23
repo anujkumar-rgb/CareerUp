@@ -20,6 +20,7 @@ import launchpadRoutes, { publicCertificateRoutes } from './routes/launchpad.js'
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 app.use(cors({ origin: config.clientOrigins, credentials: true }));
 app.use(express.json({
@@ -34,6 +35,7 @@ const authLimiter = rateLimit({
   limit: Number(process.env.AUTH_RATE_LIMIT) || 120,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  validate: false,
   message: { error: 'Too many authentication attempts. Please try again shortly.' },
 });
 const apiLimiter = rateLimit({
@@ -41,6 +43,7 @@ const apiLimiter = rateLimit({
   limit: Number(process.env.API_RATE_LIMIT) || 2000,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  validate: false,
   message: { error: 'Too many requests. Slow down a bit.' },
 });
 
@@ -85,10 +88,28 @@ app.use((err, _req, res, _next) => {
   res.status(status).json({ error: status >= 500 ? 'Something went wrong. Please try again.' : err.message });
 });
 
+let connectPromise = null;
+
+/** Connects the server's mongoose instance once per process/serverless container and seeds idempotently. */
+export async function connectDatabase() {
+  if (mongoose.connection.readyState === 1) return;
+  if (!connectPromise) {
+    connectPromise = mongoose
+      .connect(config.mongoUri)
+      .then(async () => {
+        console.log(`MongoDB connected: ${config.mongoUri.replace(/\/\/[^@]*@/, '//***@')}`);
+        if (config.seedOnStart) await ensureSeeded();
+      })
+      .catch((err) => {
+        connectPromise = null;
+        throw err;
+      });
+  }
+  await connectPromise;
+}
+
 export async function start() {
-  await mongoose.connect(config.mongoUri);
-  console.log(`MongoDB connected: ${config.mongoUri.replace(/\/\/[^@]*@/, '//***@')}`);
-  if (config.seedOnStart) await ensureSeeded();
+  await connectDatabase();
   const httpServer = http.createServer(app);
   initRealtime(httpServer, config.clientOrigins);
   await new Promise((resolve) => httpServer.listen(config.port, resolve));
