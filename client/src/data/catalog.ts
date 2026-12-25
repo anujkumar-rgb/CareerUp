@@ -31,8 +31,9 @@ const fill = <T>(target: T[], items: T[]) => { target.splice(0, target.length, .
 export const companyByName = (name: string) =>
   COMPANIES.find((c) => c.name.toLowerCase() === name.trim().toLowerCase());
 
-export async function loadCatalog() {
-  const c = await api.get<CatalogResponse>('/catalog');
+const CATALOG_CACHE_KEY = 'careerup_catalog_cache_v1';
+
+function applyCatalog(c: CatalogResponse) {
   fill(COMPANIES, c.companies ?? []);
   fill(JOBS, c.jobs);
   fill(INTERNSHIPS, c.internships);
@@ -48,4 +49,26 @@ export async function loadCatalog() {
   fill(COURSE_CATEGORIES, c.courseCategories);
   for (const k of Object.keys(INTERVIEW_QUESTIONS)) delete INTERVIEW_QUESTIONS[k];
   Object.assign(INTERVIEW_QUESTIONS, c.interviewQuestions);
+}
+
+export async function loadCatalog() {
+  // Instant stale-while-revalidate hydration on repeat loads / reloads (<5ms first paint)
+  try {
+    const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+    if (raw) {
+      const cached = JSON.parse(raw) as CatalogResponse;
+      if (cached && Array.isArray(cached.jobs) && cached.jobs.length > 0) {
+        applyCatalog(cached);
+        void api.get<CatalogResponse>('/catalog').then((fresh) => {
+          applyCatalog(fresh);
+          try { localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(fresh)); } catch { /* quota */ }
+        }).catch(() => {});
+        return;
+      }
+    }
+  } catch { /* ignore corrupt cache */ }
+
+  const c = await api.get<CatalogResponse>('/catalog');
+  applyCatalog(c);
+  try { localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(c)); } catch { /* quota */ }
 }
