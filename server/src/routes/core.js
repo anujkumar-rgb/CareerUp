@@ -280,13 +280,33 @@ function normalizePhone(raw) {
   return '';
 }
 
+function isRealMobileNumber(phone) {
+  if (!phone) return { valid: false, reason: 'Enter a valid 10-digit mobile number or E.164 format (e.g. +919876543210).' };
+  const body = phone.startsWith('+91') ? phone.slice(3) : phone.replace(/^\+/, '');
+  // TRAI rule: real Indian 10-digit mobile numbers must start with 6, 7, 8, or 9
+  if (phone.startsWith('+91') && !/^[6-9]\d{9}$/.test(body)) {
+    return { valid: false, reason: 'Invalid Indian mobile number — real mobile numbers must be 10 digits starting with 6, 7, 8, or 9.' };
+  }
+  // Reject all-identical digits (e.g. 9999999999) or 2-digit repeating patterns (e.g. 9898989898)
+  if (/^(\d)\1+$/.test(body) || /^(\d{2})\1{4,}$/.test(body)) {
+    return { valid: false, reason: 'Please enter a real mobile number — repeated dummy digits are not allowed.' };
+  }
+  // Reject obvious sequential dummy numbers
+  const fakeList = new Set(['9876543210', '9876543211', '8765432109', '7654321098', '6543210987', '1234567890', '6789012345']);
+  if (fakeList.has(body)) {
+    return { valid: false, reason: 'Sequential test/dummy numbers are not allowed. Please enter your actual mobile number.' };
+  }
+  return { valid: true };
+}
+
 function hashOtp(phone, code) {
   return crypto.createHash('sha256').update(`${phone}:${code}:${config.jwtSecret}`).digest('hex');
 }
 
 router.post('/auth/phone/send-otp', ah(async (req, res) => {
   const phone = normalizePhone(req.body?.phone);
-  if (!phone) throw new HttpError(400, 'Enter a valid 10-digit mobile number or E.164 format (e.g. +919876543210).');
+  const check = isRealMobileNumber(phone);
+  if (!check.valid) throw new HttpError(400, check.reason);
   const code = String(crypto.randomInt(100000, 999999));
   const codeHash = hashOtp(phone, code);
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
