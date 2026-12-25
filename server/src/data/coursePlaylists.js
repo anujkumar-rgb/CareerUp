@@ -8,6 +8,7 @@ export const COURSE_PLAYLISTS = {
       { id: 'bMknfKXIFA8', title: 'React Course — Beginner to Pro Full Tutorial', channel: 'freeCodeCamp.org', duration: '11h 55m', focus: 'Full Course' },
       { id: 'SqcY0GlETPk', title: 'React Tutorial for Beginners (Modern TypeScript)', channel: 'Programming with Mosh', duration: '1h 20m', focus: 'Crash Course' },
       { id: '4UZrsTqkcW4', title: 'Full React Course — Hooks, Context & Projects', channel: 'freeCodeCamp.org', duration: '10h 07m', focus: 'Hands-on Projects' },
+      { id: 'w7ejDZ8SWv8', title: 'React JS Crash Course — Build a Task Tracker', channel: 'Traversy Media', duration: '1h 48m', focus: 'Project Build' },
     ],
     extraLessons: [
       {
@@ -32,6 +33,7 @@ export const COURSE_PLAYLISTS = {
       { id: 'PkZNo7MFNFg', title: 'Learn JavaScript — Full Course for Beginners', channel: 'freeCodeCamp.org', duration: '3h 26m', focus: 'Full Course' },
       { id: 'W6NZfCO5SIk', title: 'JavaScript Tutorial for Beginners in 1 Hour', channel: 'Programming with Mosh', duration: '48m', focus: 'Crash Course' },
       { id: 'jS4aFq5-91M', title: 'JavaScript Programming — 7-Hour Project Course', channel: 'freeCodeCamp.org', duration: '7h 44m', focus: 'Project Build' },
+      { id: 'hdI2bqOjy3c', title: 'JavaScript Crash Course For Beginners', channel: 'Traversy Media', duration: '1h 40m', focus: 'Quick Review' },
     ],
     extraLessons: [
       {
@@ -56,6 +58,7 @@ export const COURSE_PLAYLISTS = {
       { id: 'HGTJBPNC-Gw', title: 'HTML & CSS Full Course for Free', channel: 'Bro Code', duration: '4h 00m', focus: 'Full Course' },
       { id: 'mU6anWqZJcc', title: 'Learn HTML5 and CSS3 From Scratch', channel: 'freeCodeCamp.org', duration: '11h 30m', focus: 'Deep Dive' },
       { id: 'qz0aGYrrlhU', title: 'HTML Tutorial for Beginners — Crash Course', channel: 'Programming with Mosh', duration: '1h 09m', focus: 'Quick Review' },
+      { id: '1Rs2ND1ryYc', title: 'CSS Tutorial — Zero to Hero (Complete Course)', channel: 'freeCodeCamp.org', duration: '6h 18m', focus: 'Styling Mastery' },
     ],
     extraLessons: [
       {
@@ -104,6 +107,7 @@ export const COURSE_PLAYLISTS = {
       { id: 'ofme2o29ngU', title: 'MongoDB Crash Course', channel: 'Web Dev Simplified', duration: '30m', focus: 'Crash Course' },
       { id: 'c2M-rlkkT5o', title: 'Learn MongoDB in 1 Hour (CRUD, Indexes & Modeling)', channel: 'Bro Code', duration: '1h 00m', focus: 'Full Walkthrough' },
       { id: '-56x56UppqQ', title: 'MongoDB Crash Course & Atlas Setup', channel: 'Traversy Media', duration: '33m', focus: 'Cloud & Atlas' },
+      { id: 'L72fhGm1tfE', title: 'Express JS Crash Course — Middleware & REST APIs', channel: 'Traversy Media', duration: '1h 00m', focus: 'API Deep Dive' },
     ],
     extraLessons: [
       {
@@ -344,6 +348,7 @@ export const COURSE_PLAYLISTS = {
       { id: 'jwCmIBJ8Jtc', title: 'Figma Tutorial for UI Design — Course for Beginners', channel: 'freeCodeCamp.org', duration: '1h 43m', focus: 'Full Course' },
       { id: 'FTFaQWZBqQ8', title: 'Figma UI Design Tutorial: Get Started in 24 Minutes', channel: 'AJ&Smart', duration: '24m', focus: 'Quick Start' },
       { id: 'c9Wg6Cb_YlU', title: 'UI / UX Design Tutorial — Wireframe, Mockup & Prototype', channel: 'freeCodeCamp.org', duration: '1h 37m', focus: 'UX Process' },
+      { id: 'ulprqHHWlng', title: 'AWS Certified Cloud Practitioner Full Course', channel: 'freeCodeCamp.org', duration: '4h 00m', focus: 'Cloud Cert Prep' },
     ],
     extraLessons: [
       {
@@ -392,6 +397,7 @@ export const COURSE_PLAYLISTS = {
       { id: 'WlmKwIe9z1Q', title: 'MIT 6.858: Securing Web Applications', channel: 'MIT OpenCourseWare', duration: '1h 18m', focus: 'University Lecture' },
       { id: '4YOpILi9Oxs', title: '7 Security Risks You Should Never Take as a Developer', channel: 'Fireship', duration: '9m', focus: 'Developer Pitfalls' },
       { id: '2_lswM1S264', title: 'Web Application Security & Ethical Hacking Course', channel: 'freeCodeCamp.org', duration: '3h 30m', focus: 'Full Course' },
+      { id: 'VMj-3S1tku0', title: 'The Spelled-Out Intro to Neural Networks & Backprop', channel: 'Andrej Karpathy', duration: '2h 25m', focus: 'Deep Dive' },
     ],
     extraLessons: [
       {
@@ -416,6 +422,7 @@ export const COURSE_PLAYLISTS = {
       { id: 'wm5gMKuwSYk', title: 'Next.js Full Course — Build & Deploy a Full-Stack App', channel: 'JavaScript Mastery', duration: '3h 25m', focus: 'Full Project' },
       { id: 'ZVnjOPwW4ZA', title: 'Next.js Tutorial for Beginners (App Router)', channel: 'Programming with Mosh', duration: '1h 02m', focus: 'Crash Course' },
       { id: 'KjY94sAKLlw', title: 'Next.js App Router Full Course', channel: 'freeCodeCamp.org', duration: '5h 12m', focus: 'Deep Dive' },
+      { id: 'zjkBMFhNj_g', title: 'Intro to Large Language Models (LLMs)', channel: 'Andrej Karpathy', duration: '1h 00m', focus: 'GenAI Masterclass' },
     ],
     extraLessons: [
       {
@@ -488,6 +495,7 @@ export const COURSE_PLAYLISTS = {
       { id: 'X48VuDVv0do', title: 'Kubernetes Tutorial for Beginners [FULL COURSE]', channel: 'TechWorld with Nana', duration: '3h 36m', focus: 'Full Course' },
       { id: 'd6WC5n9G_sM', title: 'Kubernetes Course — Full Beginners Tutorial', channel: 'freeCodeCamp.org', duration: '3h 55m', focus: 'Hands-on Cluster' },
       { id: 's_o8dwzRlu4', title: 'Kubernetes Crash Course for Absolute Beginners', channel: 'TechWorld with Nana', duration: '1h 02m', focus: 'Crash Course' },
+      { id: '3Kq1MIfTWCE', title: 'Full Ethical Hacking & Web Security Course', channel: 'freeCodeCamp.org', duration: '15h 00m', focus: 'AppSec Mastery' },
     ],
     extraLessons: [
       {
@@ -512,6 +520,7 @@ export const COURSE_PLAYLISTS = {
       { id: 'ed8SzALpx1Q', title: 'GraphQL Full Course — Novice to Expert', channel: 'freeCodeCamp.org', duration: '4h 12m', focus: 'Full Course' },
       { id: 'ZQL7tL2S0oQ', title: 'Learn GraphQL in 40 Minutes', channel: 'Web Dev Simplified', duration: '40m', focus: 'Crash Course' },
       { id: 'eIQh02xuVw4', title: 'GraphQL Explained in 100 Seconds', channel: 'Fireship', duration: '2m', focus: 'Quick Mental Model' },
+      { id: 'fis26HvvDII', title: 'Android Development for Beginners — Full Course', channel: 'freeCodeCamp.org', duration: '11h 36m', focus: 'Mobile Build' },
     ],
     extraLessons: [
       {
@@ -536,6 +545,7 @@ export const COURSE_PLAYLISTS = {
       { id: 'RBSGKlAvoiM', title: 'Data Structures Easy to Advanced Course (Java)', channel: 'freeCodeCamp.org', duration: '8h 03m', focus: 'Full Course' },
       { id: 'BBpAmxU_NQo', title: 'Data Structures and Algorithms for Beginners (Java)', channel: 'Programming with Mosh', duration: '1h 18m', focus: 'Crash Course' },
       { id: '8hly31xKli0', title: 'Algorithms & Complexity Visual Guide', channel: 'freeCodeCamp.org', duration: '5h 22m', focus: 'Algorithms' },
+      { id: 'VPvVD8t02U8', title: 'Flutter Course for Beginners — 37-Hour Cross-Platform', channel: 'freeCodeCamp.org', duration: '37h 00m', focus: 'Mobile Mastery' },
     ],
     extraLessons: [
       {
@@ -560,6 +570,7 @@ export const COURSE_PLAYLISTS = {
       { id: 'yUOC-Y0f5ZQ', title: 'What Do Product Managers Do? — Strategy & Metrics', channel: 'Atlassian', duration: '8m', focus: 'PM Foundations' },
       { id: 'bUHFg8CZFws', title: 'Technical Product & System Thinking Guide', channel: 'System Design Interview', duration: '24m', focus: 'Technical PM' },
       { id: 'HXV3zeQKqGY', title: 'SQL for Product Analytics & Cohort Queries', channel: 'freeCodeCamp.org', duration: '4h 20m', focus: 'Data & SQL' },
+      { id: '8jLOx1hD3_o', title: 'C++ Programming Course — Beginner to Advanced', channel: 'freeCodeCamp.org', duration: '31h 00m', focus: 'Systems & DSA' },
     ],
     extraLessons: [
       {
