@@ -272,6 +272,94 @@ router.post('/auth/google/demo', validate(googleDemoAuthSchema), ah(async (req, 
   });
 }));
 
+// ---------- phone + 6-digit OTP authentication (100% free native MERN + optional SMS gateway) ----------
+function normalizePhone(raw) {
+  const digits = String(raw || '').replace(/[^\d+]/g, '').trim();
+  if (/^\d{10}$/.test(digits)) return `+91${digits}`;
+  if (/^\+\d{10,15}$/.test(digits)) return digits;
+  return '';
+}
+
+function hashOtp(phone, code) {
+  return crypto.createHash('sha256').update(`${phone}:${code}:${config.jwtSecret}`).digest('hex');
+}
+
+router.post('/auth/phone/send-otp', ah(async (req, res) => {
+  const phone = normalizePhone(req.body?.phone);
+  if (!phone) throw new HttpError(400, 'Enter a valid 10-digit mobile number or E.164 format (e.g. +919876543210).');
+  const code = String(crypto.randomInt(100000, 999999));
+  const codeHash = hashOtp(phone, code);
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+  await M.PhoneOtp.findOneAndUpdate(
+    { phone },
+    { phone, codeHash, attempts: 0, expiresAt },
+    { upsert: true, new: true }
+  );
+
+  // Optional live SMS delivery if FAST2SMS_API_KEY is configured; otherwise Demo OTP mode (zero cost)
+  if (process.env.FAST2SMS_API_KEY) {
+    const mobile10 = phone.replace(/^\+91/, '');
+    await fetch('https://www.fast2sms.com/dev/bulkV2', {
+      method: 'POST',
+      headers: { authorization: process.env.FAST2SMS_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ route: 'otp', variables_values: code, numbers: mobile10 }),
+    }).catch(() => {});
+    return res.json({ ok: true, phone, expiresInSeconds: 300, demoMode: false });
+  }
+  return res.json({ ok: true, phone, expiresInSeconds: 300, demoMode: true, demoOtp: code });
+}));
+
+router.post('/auth/phone/verify-otp', ah(async (req, res) => {
+  const phone = normalizePhone(req.body?.phone);
+  const otp = String(req.body?.otp || '').trim();
+  const name = String(req.body?.name || '').trim();
+  if (!phone || !/^\d{6}$/.test(otp)) throw new HttpError(400, 'Enter your phone number and the 6-digit OTP.');
+
+  const record = await M.PhoneOtp.findOne({ phone });
+  if (!record || record.expiresAt.getTime() < Date.now()) {
+    throw new HttpError(401, 'OTP expired or not found. Please request a new code.');
+  }
+  if (record.attempts >= 5) {
+    await M.PhoneOtp.deleteOne({ _id: record._id });
+    throw new HttpError(429, 'Too many invalid OTP attempts. Please request a new code.');
+  }
+
+  const expected = Buffer.from(record.codeHash, 'hex');
+  const actual = Buffer.from(hashOtp(phone, otp), 'hex');
+  if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
+    record.attempts += 1;
+    await record.save();
+    throw new HttpError(401, 'Invalid 6-digit OTP. Please try again.');
+  }
+  await M.PhoneOtp.deleteOne({ _id: record._id });
+
+  let user = await M.User.findOne({ phone });
+  let isNewUser = false;
+  if (!user) {
+    isNewUser = true;
+    const digits = phone.replace(/\D/g, '');
+    const email = `phone.${digits}@careerup.student`;
+    const passHash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10);
+    user = await M.User.create({
+      _id: `u-ph-${digits.slice(-8)}-${crypto.randomBytes(2).toString('hex')}`,
+      name: name || `Student ${digits.slice(-4)}`,
+      email,
+      phone,
+      phoneVerified: true,
+      passHash,
+      college: req.body?.college || 'CareerUp Launchpad',
+      headline: 'Higher Education Student · Phone Verified',
+      skills: ['JavaScript', 'React', 'Node.js'],
+    });
+  } else if (!user.phoneVerified) {
+    user.phoneVerified = true;
+    await user.save();
+  }
+
+  const token = signToken(user._id);
+  return res.json({ ok: true, token, isNewUser, user: { id: user._id, name: user.name, email: user.email, phone: user.phone, phoneVerified: true } });
+}));
+
 // ---------- catalog (public reference data stored in MongoDB) ----------
 router.get('/catalog', ah(async (_req, res) => {
   const [jobs, internships, hackathons, courses, events, roles, roadmaps, quizzes, interviewSets, config, companies] = await Promise.all([
