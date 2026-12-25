@@ -296,15 +296,20 @@ router.post('/auth/phone/send-otp', ah(async (req, res) => {
     { upsert: true, new: true }
   );
 
-  // Optional live SMS delivery if FAST2SMS_API_KEY is configured; otherwise Demo OTP mode (zero cost)
+  // Optional live SMS delivery if FAST2SMS_API_KEY is configured; graceful fallback to Demo OTP if gateway rejects
   if (process.env.FAST2SMS_API_KEY) {
     const mobile10 = phone.replace(/^\+91/, '');
-    await fetch('https://www.fast2sms.com/dev/bulkV2', {
-      method: 'POST',
-      headers: { authorization: process.env.FAST2SMS_API_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ route: 'otp', variables_values: code, numbers: mobile10 }),
-    }).catch(() => {});
-    return res.json({ ok: true, phone, expiresInSeconds: 300, demoMode: false });
+    try {
+      const smsRes = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+        method: 'POST',
+        headers: { authorization: process.env.FAST2SMS_API_KEY, 'content-type': 'application/json' },
+        body: JSON.stringify({ route: 'q', message: `Your CareerUp Launchpad verification OTP is ${code}. Valid for 5 minutes.`, language: 'english', numbers: mobile10 }),
+      });
+      const smsJson = await smsRes.json().catch(() => ({}));
+      if (smsRes.ok && smsJson?.return === true) {
+        return res.json({ ok: true, phone, expiresInSeconds: 300, demoMode: false });
+      }
+    } catch { /* fall back gracefully */ }
   }
   return res.json({ ok: true, phone, expiresInSeconds: 300, demoMode: true, demoOtp: code });
 }));
