@@ -1,7 +1,8 @@
 // Login / Register (FR1). Passwords are hashed with bcrypt on the server; sessions use a JWT.
 import { lazy, Suspense, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, BookMarked, KeyRound, Rocket, ShieldCheck, Swords } from 'lucide-react';
+import { ArrowLeft, BookMarked, KeyRound, Phone, Rocket, ShieldCheck, Swords } from 'lucide-react';
+import { api, setToken } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -28,6 +29,11 @@ export default function Auth() {
   const [mfaCode, setMfaCode] = useState('');
   const [mfaMethod, setMfaMethod] = useState<'totp' | 'recovery'>('totp');
   const [reg, setReg] = useState({ name: '', email: '', password: '', college: COLLEGES[0] });
+  const [phoneInput, setPhoneInput] = useState('');
+  const [otpInput, setOtpInput] = useState('');
+  const [phoneName, setPhoneName] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [demoOtpHint, setDemoOtpHint] = useState('');
 
   if (me) {
     return <Navigate to="/" replace />;
@@ -83,6 +89,41 @@ export default function Auth() {
     }
   };
 
+  const onSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+    setLoading(true);
+    try {
+      const r = await api.post<{ ok: boolean; phone: string; demoMode?: boolean; demoOtp?: string }>('/auth/phone/send-otp', { phone: phoneInput });
+      setOtpSent(true);
+      setDemoOtpHint(r.demoMode && r.demoOtp ? r.demoOtp : '');
+      setNotice(`6-digit OTP sent to ${r.phone} (valid for 5 minutes).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to send OTP');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const r = await api.post<{ ok: boolean; token: string }>('/auth/phone/verify-otp', {
+        phone: phoneInput,
+        otp: otpInput,
+        name: phoneName,
+      });
+      setToken(r.token);
+      window.location.href = '/';
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'OTP verification failed');
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="careerup-hero relative hidden flex-col justify-between overflow-hidden p-10 text-primary-foreground lg:flex">
@@ -129,8 +170,9 @@ export default function Auth() {
           </CardHeader>
           <CardContent>
             <Tabs value={tab} onValueChange={(v) => { setTab(v); setError(''); setNotice(''); }}>
-              <TabsList className="grid w-full grid-cols-2">
+              <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="login">Login</TabsTrigger>
+                <TabsTrigger value="phone" className="gap-1"><Phone className="size-3.5" /> Phone OTP</TabsTrigger>
                 <TabsTrigger value="register">Register</TabsTrigger>
               </TabsList>
               {notice && <Alert variant="success"><AlertDescription>{notice}</AlertDescription></Alert>}
@@ -198,6 +240,72 @@ export default function Auth() {
                     </FieldGroup>
                   </form>
                   </div>
+                )}
+              </TabsContent>
+              <TabsContent value="phone">
+                {!otpSent ? (
+                  <form onSubmit={onSendOtp} className="pt-2">
+                    <FieldGroup>
+                      <Field>
+                        <FieldLabel htmlFor="p-phone">Mobile Number</FieldLabel>
+                        <Input
+                          id="p-phone"
+                          type="tel"
+                          required
+                          placeholder="+91 98765 43210"
+                          value={phoneInput}
+                          onChange={(e) => setPhoneInput(e.target.value)}
+                        />
+                        <FieldDescription>Enter a 10-digit Indian mobile number or E.164 format (+91...).</FieldDescription>
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor="p-name">Full Name (for new accounts)</FieldLabel>
+                        <Input
+                          id="p-name"
+                          placeholder="e.g. Anuj Jha"
+                          value={phoneName}
+                          onChange={(e) => setPhoneName(e.target.value)}
+                        />
+                      </Field>
+                      {tab === 'phone' && error && <FieldError>{error}</FieldError>}
+                      <LoadingButton type="submit" loading={loading}>Send 6-Digit OTP</LoadingButton>
+                    </FieldGroup>
+                  </form>
+                ) : (
+                  <form onSubmit={onVerifyOtp} className="pt-2">
+                    <FieldGroup>
+                      {demoOtpHint && (
+                        <div className="rounded-lg border border-primary/30 bg-primary/10 p-3 text-xs">
+                          <p className="font-semibold text-foreground">Demo Mode OTP (Free Tier)</p>
+                          <p className="mt-0.5 text-muted-foreground">
+                            Your 6-digit verification code is <strong className="font-mono text-sm tracking-widest text-foreground">{demoOtpHint}</strong>
+                          </p>
+                        </div>
+                      )}
+                      <Field>
+                        <FieldLabel htmlFor="p-otp">Enter 6-Digit OTP</FieldLabel>
+                        <Input
+                          id="p-otp"
+                          required
+                          autoFocus
+                          maxLength={6}
+                          placeholder="123456"
+                          className="font-mono tracking-widest"
+                          value={otpInput}
+                          onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        />
+                      </Field>
+                      {tab === 'phone' && error && <FieldError>{error}</FieldError>}
+                      <LoadingButton type="submit" loading={loading}>Verify OTP &amp; Sign In</LoadingButton>
+                      <button
+                        type="button"
+                        className="text-xs text-muted-foreground underline"
+                        onClick={() => { setOtpSent(false); setOtpInput(''); setDemoOtpHint(''); setError(''); }}
+                      >
+                        ← Change phone number or resend OTP
+                      </button>
+                    </FieldGroup>
+                  </form>
                 )}
               </TabsContent>
               <TabsContent value="register">
