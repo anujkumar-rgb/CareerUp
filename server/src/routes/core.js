@@ -362,6 +362,7 @@ router.post('/auth/phone/verify-otp', ah(async (req, res) => {
 
 // ---------- catalog (public reference data stored in MongoDB) ----------
 router.get('/catalog', ah(async (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
   const [jobs, internships, hackathons, courses, events, roles, roadmaps, quizzes, interviewSets, config, companies] = await Promise.all([
     M.Job.find().lean(), M.Internship.find().lean(), M.Hackathon.find().lean(), M.Course.find().lean(),
     M.EventItem.find().lean(), M.Role.find().lean(), M.Roadmap.find().lean(), M.Quiz.find().lean(),
