@@ -22,11 +22,24 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  let res: Response;
-  try {
-    res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  } catch {
-    throw new ApiError('Cannot reach the CareerUp server. Is it running?', 0);
+  const maxAttempts = method === 'GET' ? 3 : 1;
+  let res: Response | null = null;
+  let lastNetworkErr = false;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    lastNetworkErr = false;
+    try {
+      res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      if (res.ok || ![502, 503, 504].includes(res.status) || attempt === maxAttempts) break;
+    } catch {
+      lastNetworkErr = true;
+      if (attempt === maxAttempts) break;
+    }
+    await new Promise((r) => setTimeout(r, attempt === 1 ? 400 : 1000));
+  }
+
+  if (lastNetworkErr || !res) {
+    throw new ApiError('Cannot reach the CareerUp server. Please check your connection and retry.', 0);
   }
   if (!res.ok) {
     let message = res.statusText || 'Request failed';
