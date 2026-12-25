@@ -22,18 +22,32 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (method === 'POST' || method === 'PUT') {
+    headers['Idempotency-Key'] = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
   const maxAttempts = method === 'GET' ? 3 : 1;
   let res: Response | null = null;
   let lastNetworkErr = false;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     lastNetworkErr = false;
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 15_000);
     try {
-      res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      res = await fetch(`${BASE}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: ctrl.signal,
+      });
       if (res.ok || ![502, 503, 504].includes(res.status) || attempt === maxAttempts) break;
     } catch {
       lastNetworkErr = true;
       if (attempt === maxAttempts) break;
+    } finally {
+      window.clearTimeout(timer);
     }
     await new Promise((r) => setTimeout(r, attempt === 1 ? 400 : 1000));
   }
