@@ -1,5 +1,5 @@
 // Route table. Every screen except login sits inside the shared AppShell (top bar + sidebar).
-import { lazy, Suspense, useEffect } from 'react';
+import { Component, type ErrorInfo, type ReactNode, lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { StoreProvider, useStore } from '@/store';
 import { ToastProvider, useToast } from '@/components/ui/toaster';
@@ -96,8 +96,29 @@ function MyProfileRedirect() {
   return <Navigate to={`/profile/${me?.id}`} replace />;
 }
 
+class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+  static getDerivedStateFromError() { return { hasError: true }; }
+  componentDidCatch(_err: Error, _info: ErrorInfo) { /* captured gracefully */ }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
+          <h1 className="text-xl font-bold">Something went wrong in CareerUp</h1>
+          <p className="max-w-md text-sm text-muted-foreground">A temporary display error occurred. Your data is safe—click below to reload cleanly.</p>
+          <button type="button" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground" onClick={() => window.location.reload()}>
+            Reload CareerUp
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   return (
+    <AppErrorBoundary>
     <StoreProvider>
       <ToastProvider>
         <ApiErrorToasts />
@@ -160,5 +181,6 @@ export default function App() {
         </BrowserRouter>
       </ToastProvider>
     </StoreProvider>
+    </AppErrorBoundary>
   );
 }
