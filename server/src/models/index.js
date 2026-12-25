@@ -16,6 +16,8 @@ const post = new Schema(
 export const User = make('User', {
   name: { type: String, required: true, trim: true, maxlength: 100 },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  phone: { type: String, default: '', index: true },
+  phoneVerified: { type: Boolean, default: false },
   passHash: { type: String, required: true },
   college: { type: String, default: '' },
   headline: { type: String, default: '' },
@@ -111,6 +113,12 @@ export const Community = make('Community', {
   description: String, posts: [post], tag: String, createdAt: { type: Date, default: Date.now },
 });
 export const Group = make('Group', { name: String, description: String, owner: String, members: [String], posts: [post], createdAt: { type: Date, default: Date.now } });
+export const PhoneOtp = make('PhoneOtp', {
+  phone: { type: String, required: true, unique: true, index: true },
+  codeHash: { type: String, required: true },
+  attempts: { type: Number, default: 0 },
+  expiresAt: { type: Date, required: true, index: { expires: 0 } },
+});
 export const Notification = make('Notification', {
   userId: { type: String, index: true },
   type: { type: String, enum: ['mentions', 'updates', 'messages', 'requests', 'likes', 'jobs', 'events'] },
