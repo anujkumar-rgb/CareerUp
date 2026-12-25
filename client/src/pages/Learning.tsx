@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Award, BookOpen, Check, CheckCircle2, Clock, Code2, Copy, ExternalLink as Ext, ListVideo, Play,
+  Award, BookOpen, Calendar, Check, CheckCircle2, Clock, Code2, Copy, ExternalLink as Ext, ListVideo, MessageCircle, Play,
   Search, Sparkles, Terminal, Video, X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,9 @@ export default function Learning() {
   const [copiedCode, setCopiedCode] = useState(false);
   const [videoStarted, setVideoStarted] = useState(false);
   const [activeVideoIdx, setActiveVideoIdx] = useState(0);
+  const [zoomReqOpen, setZoomReqOpen] = useState(false);
+  const [zoomDoubt, setZoomDoubt] = useState('');
+  const [zoomRequestedCourses, setZoomRequestedCourses] = useState<Record<string, string>>({});
   const playerRef = useRef<HTMLDivElement>(null);
 
   const selectedId = searchParams.get('course') ?? '';
@@ -262,6 +265,61 @@ export default function Learning() {
                         <Ext className="size-3.5" /> Open on YouTube
                       </a>
                     </Button>
+                  )}
+                </div>
+
+                {/* Weekly Live Zoom Meeting + WhatsApp Course Expert + On-Demand 1:1 Zoom */}
+                <div className="flex flex-col gap-3 rounded-xl border border-primary/25 bg-primary/5 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+                        <Calendar className="size-3.5" /> Weekly Live Zoom Meeting — Every Saturday · 7:00 PM IST
+                      </span>
+                      <p className="text-xs text-muted-foreground">
+                        Live Q&amp;A and code walkthrough for <strong>{activeCourse.title}</strong>. Need personal help? Request a 1:1 Zoom or chat on WhatsApp.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Button size="sm" asChild>
+                        <a href="https://zoom.us/join" target="_blank" rel="noopener noreferrer">
+                          <Video className="size-3.5" /> Join Weekly Zoom
+                        </a>
+                      </Button>
+                      <Button size="sm" variant="outline" className="border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10" asChild>
+                        <a
+                          href={`https://wa.me/919876543210?text=${encodeURIComponent(`Hi CareerUp Expert! I need help with the course "${activeCourse.title}".`)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <MessageCircle className="size-3.5" /> WhatsApp Expert
+                        </a>
+                      </Button>
+                      <Button size="sm" variant="secondary" onClick={() => setZoomReqOpen((v) => !v)}>
+                        {zoomRequestedCourses[activeCourse.id] ? '✓ 1:1 Zoom Requested' : 'Request 1:1 Zoom'}
+                      </Button>
+                    </div>
+                  </div>
+                  {zoomReqOpen && (
+                    <div className="flex flex-wrap items-center gap-2 border-t pt-2.5">
+                      <Input
+                        className="min-w-[220px] flex-1 bg-background text-xs"
+                        placeholder={`Describe your doubt in ${activeCourse.title} & preferred time...`}
+                        value={zoomDoubt}
+                        onChange={(e) => setZoomDoubt(e.target.value)}
+                      />
+                      <Button
+                        size="sm"
+                        disabled={!zoomDoubt.trim()}
+                        onClick={() => {
+                          setZoomRequestedCourses((prev) => ({ ...prev, [activeCourse.id]: zoomDoubt.trim() }));
+                          setZoomDoubt('');
+                          setZoomReqOpen(false);
+                          toast(`1:1 Zoom session requested for "${activeCourse.title}" — link sent!`);
+                        }}
+                      >
+                        Confirm Zoom Request
+                      </Button>
+                    </div>
                   )}
                 </div>
 
