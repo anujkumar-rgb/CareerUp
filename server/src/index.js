@@ -29,6 +29,36 @@ app.use(express.json({
 }));
 app.use(careerUpWafMiddleware);
 
+// Structured telemetry & p50/p95 API latency monitor
+const latencyWindow = [];
+let totalApiRequests = 0;
+let totalApiErrors = 0;
+const startedAt = Date.now();
+
+app.use('/api', (req, res, next) => {
+  const t0 = performance.now();
+  const origEnd = res.end.bind(res);
+  res.end = (...args) => {
+    const ms = Math.round((performance.now() - t0) * 10) / 10;
+    if (!res.headersSent) res.setHeader('X-Response-Time', `${ms}ms`);
+    totalApiRequests += 1;
+    if (res.statusCode >= 500) totalApiErrors += 1;
+    latencyWindow.push(ms);
+    if (latencyWindow.length > 500) latencyWindow.shift();
+    if (process.env.STRUCTURED_LOGS === '1') {
+      console.log(JSON.stringify({ ts: new Date().toISOString(), method: req.method, path: req.originalUrl, status: res.statusCode, ms }));
+    }
+    return origEnd(...args);
+  };
+  next();
+});
+
+function percentile(arr, p) {
+  if (!arr.length) return 0;
+  const sorted = [...arr].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))];
+}
+
 // Rate limiting (protects auth brute-force & API abuse)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -54,6 +84,15 @@ app.get('/api/health', (_req, res) => res.json({
   realtime: true,
   onlineUsers: getOnlineUserIds().length,
   tools: ['socket.io', 'zod', 'helmet', 'express-rate-limit', 'multer', 'nodemailer', 'safeline-waf', 'jose', 'xss', 'totp-2fa', 'webauthn', 'google-oauth'],
+}));
+app.get('/api/metrics', (_req, res) => res.json({
+  ok: true,
+  uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),
+  totalRequests: totalApiRequests,
+  serverErrors: totalApiErrors,
+  p50Ms: percentile(latencyWindow, 50),
+  p95Ms: percentile(latencyWindow, 95),
+  memoryRssMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
 }));
 app.get('/api/openapi.json', (_req, res) => res.json(OPENAPI_SPEC));
 app.get('/api/docs', (_req, res) => {
