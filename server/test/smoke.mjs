@@ -54,7 +54,7 @@ try {
     assert.equal(c.courses.length, 24);
     assert.ok(c.courses.every((cr) => cr.videoId && cr.videos?.length >= 3 && cr.summary && cr.lessons?.length >= 5 && cr.resources?.length >= 3 && cr.codeExample));
     assert.equal(c.roadmaps.length, 9);
-    assert.equal(c.quizzes.length, 9);
+    assert.equal(c.quizzes.length, 14);
     assert.ok(c.colleges.includes('IIT Bombay'));
     assert.ok(c.colleges.includes('IIIT Hyderabad'));
   });
