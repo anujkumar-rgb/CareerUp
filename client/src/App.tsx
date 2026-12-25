@@ -108,6 +108,7 @@ export default function App() {
               <Route path="/home" element={<Landing />} />
               <Route path="/verify/:id" element={<VerifyCertificate />} />
               <Route path="/login" element={<Auth />} />
+              <Route path="/auth" element={<Navigate to="/login" replace />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/register" element={<Navigate to="/signup" replace />} />
               <Route path="/" element={<HomeRoute />}>
