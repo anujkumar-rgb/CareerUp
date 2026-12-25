@@ -91,6 +91,61 @@ export const SEED_GROUPS = [
       { id: 'gp-2', author: 'u-ananya', text: 'Shared my Razorpay interview notes in Placement Playbooks for everyone preparing next month.', createdAt: '2026-12-21T13:30:00.000Z' },
     ],
   },
+  {
+    id: 'grp-2',
+    name: 'Cloud & DevOps Builders Circle',
+    description: 'Hands-on peer group for Docker, Kubernetes, CI/CD, Vercel, and AWS/GCP student projects.',
+    owner: 'u-sneha',
+    members: ['u-sneha', 'u-anuj', 'u-rohan'],
+    createdAt: '2026-12-12T10:00:00.000Z',
+    posts: [
+      { id: 'gp-3', author: 'u-sneha', text: 'Tip: Always cache your Mongoose connection across serverless invocations to cut cold-start latency.', createdAt: '2026-12-22T09:15:00.000Z' },
+    ],
+  },
+  {
+    id: 'grp-3',
+    name: 'AI/ML & GenAI Research Cohort',
+    description: 'Building RAG apps, Gemini agents, and fine-tuned models for hackathons and research papers.',
+    owner: 'u-ananya',
+    members: ['u-ananya', 'u-anuj', 'u-kabir'],
+    createdAt: '2026-12-14T14:00:00.000Z',
+    posts: [
+      { id: 'gp-4', author: 'u-ananya', text: 'Anyone teaming up for the weekend GenAI Hackathon? Drop your GitHub and preferred role!', createdAt: '2026-12-22T16:40:00.000Z' },
+    ],
+  },
+  {
+    id: 'grp-4',
+    name: 'DSA & Off-Campus Placements 2026',
+    description: 'Daily LeetCode accountability, mock system design drills, and off-campus referral sharing.',
+    owner: 'u-rohan',
+    members: ['u-rohan', 'u-anuj', 'u-sneha'],
+    createdAt: '2026-12-15T08:30:00.000Z',
+    posts: [
+      { id: 'gp-5', author: 'u-rohan', text: 'Mock interview slot open tonight at 9 PM IST — practicing Graphs + STAR behavioral rounds.', createdAt: '2026-12-23T07:00:00.000Z' },
+    ],
+  },
+  {
+    id: 'grp-5',
+    name: 'Open Source & GSoC Contributors',
+    description: 'First PR reviews, good-first-issue hunting, and open-source portfolio building.',
+    owner: 'u-kabir',
+    members: ['u-kabir', 'u-anuj'],
+    createdAt: '2026-12-16T12:00:00.000Z',
+    posts: [
+      { id: 'gp-6', author: 'u-kabir', text: 'Reviewed 3 TypeScript PRs today — remember to include reproducible test steps in your PR description.', createdAt: '2026-12-23T11:20:00.000Z' },
+    ],
+  },
+  {
+    id: 'grp-6',
+    name: 'UI/UX & System Design Guild',
+    description: 'Critiquing portfolios, accessibility audits, and whiteboard architecture diagrams.',
+    owner: 'u-anuj',
+    members: ['u-anuj', 'u-ananya'],
+    createdAt: '2026-12-18T15:00:00.000Z',
+    posts: [
+      { id: 'gp-7', author: 'u-anuj', text: 'Added OpenAPI 3.0 docs and interactive Three.js visuals to CareerUp Launchpad — feedback welcome!', createdAt: '2026-12-23T15:00:00.000Z' },
+    ],
+  },
 ];
 
 export const SEED_PROJECTS = [
