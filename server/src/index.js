@@ -21,7 +21,23 @@ import launchpadRoutes, { publicCertificateRoutes } from './routes/launchpad.js'
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://accounts.google.com', 'https://apis.google.com', 'https://cdn.jsdelivr.net'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com'],
+      fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+      connectSrc: ["'self'", 'https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', 'https://www.googleapis.com', 'https://accounts.google.com', 'wss:', 'ws:'],
+      frameSrc: ["'self'", 'https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://accounts.google.com', 'https://*.firebaseapp.com'],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      frameAncestors: ["'self'"],
+    },
+  },
+  crossOriginEmbedderPolicy: false,
+}));
 app.use(cors({ origin: config.clientOrigins, credentials: true }));
 app.use(express.json({
   limit: '8mb',
@@ -68,6 +84,14 @@ const authLimiter = rateLimit({
   validate: false,
   message: { error: 'Too many authentication attempts. Please try again shortly.' },
 });
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.OTP_RATE_LIMIT) || 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  validate: false,
+  message: { error: 'Too many OTP requests. Please wait 15 minutes before trying again.' },
+});
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: Number(process.env.API_RATE_LIMIT) || 2000,
@@ -77,7 +101,12 @@ const apiLimiter = rateLimit({
   message: { error: 'Too many requests. Slow down a bit.' },
 });
 
-app.use('/uploads/avatars', express.static(AVATARS_DIR));
+app.use('/uploads/avatars', express.static(AVATARS_DIR, {
+  setHeaders: (res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'");
+  },
+}));
 app.get('/api/health', (_req, res) => res.json({
   ok: true,
   db: mongoose.connection.readyState === 1,
@@ -99,6 +128,7 @@ app.get('/api/docs', (_req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.send(renderSwaggerExplorerHtml());
 });
+app.use('/api/auth/phone', otpLimiter);
 app.use('/api/auth', authLimiter);
 app.use('/api', apiLimiter);
 app.use('/api', publicCertificateRoutes);
