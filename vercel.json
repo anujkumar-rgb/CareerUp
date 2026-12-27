@@ -12,6 +12,6 @@
   ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.js" },
-    { "source": "/((?!api/|assets/|manifest\\.webmanifest|sw\\.js|favicon\\.svg|robots\\.txt|sitemap\\.xml).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|manifest\\.webmanifest|sw\\.js|favicon\\.svg|robots\\.txt|sitemap\\.xml|googled5fcdb3c0bbd87d6\\.html).*)", "destination": "/index.html" }
   ]
 }
