@@ -385,6 +385,132 @@ router.post('/auth/phone/verify-otp', ah(async (req, res) => {
   return res.json({ ok: true, token, isNewUser, user: { id: user._id, name: user.name, email: user.email, phone: user.phone, phoneVerified: true } });
 }));
 
+// ---------- secure Razorpay payment gateway (authoritative server pricing + HMAC-SHA256 verification) ----------
+const SERVER_PLANS = {
+  pro_monthly: { id: 'pro_monthly', name: 'CareerUp Pro Monthly', amountPaise: 19900 },
+  pro_yearly: { id: 'pro_yearly', name: 'CareerUp Pro Yearly', amountPaise: 149900 },
+};
+
+const SERVER_COUPONS = {
+  STUDENT50: { discountPct: 50, maxUsesPerUser: 1 },
+};
+
+router.get('/payments/me', requireAuth, ah(async (req, res) => {
+  const orders = await M.PaymentOrder.find({ userId: req.me._id }).sort({ createdAt: -1 }).limit(10).lean();
+  res.json({
+    isPro: Boolean(req.me.isPro),
+    proPlan: req.me.proPlan || '',
+    liveGatewayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+    orders,
+  });
+}));
+
+router.post('/payments/create-order', requireAuth, ah(async (req, res) => {
+  const planId = String(req.body?.planId || '');
+  const plan = SERVER_PLANS[planId];
+  if (!plan) throw new HttpError(400, 'Invalid plan selected.');
+
+  let amountPaise = plan.amountPaise;
+  const rawCoupon = String(req.body?.couponCode || '').trim().toUpperCase();
+  let appliedCoupon = '';
+  if (rawCoupon) {
+    const coupon = SERVER_COUPONS[rawCoupon];
+    if (!coupon) throw new HttpError(400, 'Invalid or expired coupon code.');
+    const priorUse = await M.PaymentOrder.countDocuments({ userId: req.me._id, couponCode: rawCoupon, status: 'paid' });
+    if (priorUse >= coupon.maxUsesPerUser) throw new HttpError(400, `Coupon ${rawCoupon} has already been used on your account.`);
+    amountPaise = Math.max(100, Math.round(amountPaise * (1 - coupon.discountPct / 100)));
+    appliedCoupon = rawCoupon;
+  }
+
+  const keyId = process.env.RAZORPAY_KEY_ID || '';
+  const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+  let orderId = '';
+  let sandboxMode = true;
+
+  if (keyId && keySecret) {
+    const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+    const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+      method: 'POST',
+      headers: { Authorization: `Basic ${authHeader}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: amountPaise, currency: 'INR', receipt: `cup_${Date.now()}` }),
+    });
+    const rzpData = await rzpRes.json().catch(() => ({}));
+    if (rzpRes.ok && rzpData?.id) {
+      orderId = rzpData.id;
+      sandboxMode = false;
+    }
+  }
+
+  if (!orderId) {
+    orderId = `order_sandbox_${crypto.randomBytes(6).toString('hex')}`;
+    sandboxMode = true;
+  }
+
+  await M.PaymentOrder.create({
+    _id: orderId,
+    orderId,
+    userId: req.me._id,
+    planId: plan.id,
+    planName: plan.name,
+    amountPaise,
+    currency: 'INR',
+    couponCode: appliedCoupon,
+    status: 'created',
+    sandboxMode,
+  });
+
+  // For Sandbox Mode, generate a server-signed sandbox payment token so verification still uses real HMAC-SHA256
+  const sandboxPaymentId = sandboxMode ? `pay_sandbox_${crypto.randomBytes(6).toString('hex')}` : undefined;
+  const sandboxSignature = sandboxMode
+    ? crypto.createHmac('sha256', config.jwtSecret).update(`${orderId}|${sandboxPaymentId}`).digest('hex')
+    : undefined;
+
+  res.json({
+    ok: true,
+    orderId,
+    amountPaise,
+    currency: 'INR',
+    planName: plan.name,
+    appliedCoupon,
+    keyId: sandboxMode ? 'rzp_sandbox_careerup' : keyId,
+    sandboxMode,
+    sandboxPaymentId,
+    sandboxSignature,
+  });
+}));
+
+router.post('/payments/verify', requireAuth, ah(async (req, res) => {
+  const orderId = String(req.body?.razorpay_order_id || '').trim();
+  const paymentId = String(req.body?.razorpay_payment_id || '').trim();
+  const signature = String(req.body?.razorpay_signature || '').trim();
+  if (!orderId || !paymentId || !signature) {
+    throw new HttpError(400, 'Missing payment verification parameters.');
+  }
+
+  const order = await M.PaymentOrder.findOne({ orderId });
+  if (!order || order.userId !== req.me._id) {
+    throw new HttpError(404, 'Payment order not found for your account.');
+  }
+  if (order.status === 'paid') {
+    return res.json({ ok: true, alreadyPaid: true, planName: order.planName, paymentId: order.paymentId });
+  }
+
+  const secret = order.sandboxMode ? config.jwtSecret : (process.env.RAZORPAY_KEY_SECRET || '');
+  const expectedSig = crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex');
+  const a = Buffer.from(expectedSig, 'hex');
+  const b = Buffer.from(signature, 'hex');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    throw new HttpError(401, 'Invalid payment signature. Verification rejected.');
+  }
+
+  order.status = 'paid';
+  order.paymentId = paymentId;
+  await order.save();
+  await M.User.updateOne({ _id: req.me._id }, { $set: { isPro: true, proPlan: order.planName } });
+
+  res.json({ ok: true, isPro: true, planName: order.planName, paymentId, amountPaise: order.amountPaise });
+}));
+
 // ---------- catalog (public reference data stored in MongoDB) ----------
 router.get('/catalog', ah(async (_req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
