@@ -18,6 +18,8 @@ export const User = make('User', {
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   phone: { type: String, default: '', index: true },
   phoneVerified: { type: Boolean, default: false },
+  isPro: { type: Boolean, default: false },
+  proPlan: { type: String, default: '' },
   passHash: { type: String, required: true },
   college: { type: String, default: '' },
   headline: { type: String, default: '' },
@@ -118,6 +120,19 @@ export const PhoneOtp = make('PhoneOtp', {
   codeHash: { type: String, required: true },
   attempts: { type: Number, default: 0 },
   expiresAt: { type: Date, required: true, index: { expires: 0 } },
+});
+export const PaymentOrder = make('PaymentOrder', {
+  orderId: { type: String, required: true, unique: true, index: true },
+  userId: { type: String, required: true, index: true },
+  planId: { type: String, required: true },
+  planName: { type: String, required: true },
+  amountPaise: { type: Number, required: true },
+  currency: { type: String, default: 'INR' },
+  couponCode: { type: String, default: '' },
+  status: { type: String, enum: ['created', 'paid', 'failed'], default: 'created' },
+  paymentId: { type: String, default: '' },
+  sandboxMode: { type: Boolean, default: false },
+  createdAt: { type: Date, default: Date.now },
 });
 export const Notification = make('Notification', {
   userId: { type: String, index: true },
