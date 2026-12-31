@@ -3,8 +3,16 @@
 // 2) Deep-emerald "IMAGINE" Blueprint-to-Production Interactive Morph Section
 import { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';
-import { Award, CheckCircle2, Code2, Layers, Rocket, Sparkles } from 'lucide-react';
+import { Award, CheckCircle2, Code2, Layers, Moon, Rocket, Sparkles, Sun } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+
+const CAREER_FLOORS = [
+  { level: 1, title: 'Level 1 · Student Intern', ctc: '₹25k – ₹60k / mo', skills: ['React', 'Node.js', 'Git', 'MongoDB'], proof: '2 Shipped Projects + 1 Verified QR Certificate' },
+  { level: 2, title: 'Level 2 · SDE-1 (Fresher)', ctc: '₹8 – ₹18 LPA', skills: ['TypeScript', 'REST APIs', 'DSA', 'CI/CD'], proof: 'ATS Score ≥85% + 14 Mock Exams Passed' },
+  { level: 3, title: 'Level 3 · SDE-2 (Full Stack)', ctc: '₹20 – ₹38 LPA', skills: ['System Design', 'Docker', 'Caching', 'AppSec'], proof: 'Production Scale Deployment + Mentorship' },
+  { level: 4, title: 'Level 4 · Staff Architect', ctc: '₹45+ LPA', skills: ['Distributed Systems', 'GenAI/RAG', 'Zero-Trust', 'SLO/p95'], proof: 'Multi-Service Architecture & Open-Source Impact' },
+];
 
 export default function ScrollShowcase() {
   const portalRef = useRef<HTMLElement>(null);
@@ -18,6 +26,9 @@ export default function ScrollShowcase() {
   const leftX = useTransform(scrollYProgress, [0.05, 0.5], [16, -12]);
   const rightX = useTransform(scrollYProgress, [0.05, 0.5], [-16, 12]);
   const [morphPct, setMorphPct] = useState(62);
+  const [floorIdx, setFloorIdx] = useState(1);
+  const [nightView, setNightView] = useState(true);
+  const activeFloor = CAREER_FLOORS[floorIdx] ?? CAREER_FLOORS[0];
 
   return (
     <div className="flex flex-col gap-10">
@@ -157,6 +168,74 @@ export default function ScrollShowcase() {
               style={{ left: `${morphPct}%` }}
               className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.9)]"
             />
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Interactive Career Level Ladder Explorer (Floor-by-Floor Slider + Day/Night Mode) */}
+      <section
+        className={`relative overflow-hidden rounded-3xl border px-6 py-10 transition-colors duration-300 sm:px-10 ${
+          nightView ? 'border-slate-800 bg-slate-950 text-slate-100' : 'border-stone-200 bg-stone-50 text-slate-900'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-mono text-[10px] tracking-[0.2em] text-primary uppercase">Interactive Career Tower</p>
+            <h2 className="mt-1 font-serif text-2xl font-semibold sm:text-3xl">Explore Every Career Level</h2>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setNightView((v) => !v)}
+            className={nightView ? 'border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800' : ''}
+          >
+            {nightView ? <><Sun className="size-3.5 text-amber-400" /> Day View</> : <><Moon className="size-3.5" /> Night View</>}
+          </Button>
+        </div>
+
+        <div className="mt-6 grid items-center gap-6 lg:grid-cols-[240px_1fr]">
+          <div className="flex flex-col gap-2">
+            {CAREER_FLOORS.slice().reverse().map((f) => {
+              const idx = f.level - 1;
+              const active = floorIdx === idx;
+              return (
+                <button
+                  key={f.level}
+                  type="button"
+                  onClick={() => setFloorIdx(idx)}
+                  className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition ${
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                      : nightView
+                        ? 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-700'
+                        : 'border-stone-200 bg-white text-slate-700 hover:border-primary/40'
+                  }`}
+                >
+                  <span>Floor 0{f.level}</span>
+                  <span className="font-mono text-[10px] opacity-85">{f.ctc}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            className={`flex flex-col gap-4 rounded-2xl border p-6 transition-all ${
+              nightView ? 'border-slate-800 bg-slate-900/80' : 'border-stone-200 bg-white shadow-xs'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xl font-bold">{activeFloor.title}</h3>
+              <Badge variant="default" className="font-mono text-xs">{activeFloor.ctc}</Badge>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {activeFloor.skills.map((s) => (
+                <Badge key={s} variant={nightView ? 'secondary' : 'outline'} className="font-mono text-[11px]">{s}</Badge>
+              ))}
+            </div>
+            <p className={`text-sm ${nightView ? 'text-slate-300' : 'text-slate-600'}`}>
+              <strong>Required Proof-of-Work:</strong> {activeFloor.proof}
+            </p>
           </div>
         </div>
       </section>
