@@ -26,6 +26,12 @@ function Chips({ items, value, onChange }: { items: string[]; value: string; onC
   );
 }
 
+function parseMinLpa(salary?: string): number {
+  if (!salary) return 0;
+  const nums = salary.match(/\d+(\.\d+)?/g);
+  return nums ? Math.max(...nums.map(Number)) : 0;
+}
+
 export function Jobs() {
   const { allJobs, me, addSavedSearch, syncLiveCompanies } = useStore();
   const toast = useToast();
@@ -34,22 +40,25 @@ export function Jobs() {
   const [category, setCategory] = useState('All');
   const [type, setType] = useState('all');
   const [location, setLocation] = useState('all');
+  const [minCtc, setMinCtc] = useState('0');
   const [remote, setRemote] = useState(false);
   const [sort, setSort] = useState('newest');
 
   const locations = useMemo(() => Array.from(new Set(allJobs.map((j) => j.location))).sort(), [allJobs]);
   const filtered = useMemo(() => {
+    const floor = Number(minCtc) || 0;
     const list = allJobs.filter((j) =>
       (!q || `${j.title} ${j.company} ${j.skills.join(' ')}`.toLowerCase().includes(q.toLowerCase())) &&
       (category === 'All' || j.category === category) &&
       (type === 'all' || j.type === type) &&
       (location === 'all' || j.location === location) &&
+      (floor === 0 || parseMinLpa(j.salary) >= floor) &&
       (!remote || j.remote),
     );
     return sort === 'match'
       ? [...list].sort((a, b) => matchPercent(me?.skills ?? [], b.skills) - matchPercent(me?.skills ?? [], a.skills))
       : list;
-  }, [allJobs, q, category, type, location, remote, sort, me]);
+  }, [allJobs, q, category, type, location, minCtc, remote, sort, me]);
   const pg = usePagination(filtered);
 
   return (
@@ -83,7 +92,7 @@ export function Jobs() {
         <Input className="pl-9" placeholder="Search jobs, companies or skills…" value={q} onChange={(e) => { setQ(e.target.value); pg.setPage(1); }} aria-label="Search jobs" />
       </div>
       <Chips items={JOB_CATEGORIES} value={category} onChange={(v) => { setCategory(v); pg.setPage(1); }} />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Select value={type} onValueChange={setType}>
           <SelectTrigger aria-label="Job type"><SelectValue placeholder="Type" /></SelectTrigger>
           <SelectContent>
@@ -96,6 +105,15 @@ export function Jobs() {
           <SelectContent>
             <SelectItem value="all">All locations</SelectItem>
             {locations.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={minCtc} onValueChange={(v) => { setMinCtc(v); pg.setPage(1); }}>
+          <SelectTrigger aria-label="Minimum compensation"><SelectValue placeholder="Min CTC" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="0">Any Salary / CTC</SelectItem>
+            <SelectItem value="8">₹8+ LPA</SelectItem>
+            <SelectItem value="15">₹15+ LPA</SelectItem>
+            <SelectItem value="25">₹25+ LPA</SelectItem>
           </SelectContent>
         </Select>
         <Select value={sort} onValueChange={setSort}>
