@@ -1,7 +1,8 @@
 // Skill Gap Analyzer with interactive Three.js 3D Skill Galaxy (FR17, NFR9).
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ExternalLink as Ext, Plus } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Check, ExternalLink as Ext, Play, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +10,8 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { PageHeader } from '@/components/common';
+import { LUXURY_EASE } from '@/components/MotionPrimitives';
+import { fireConfettiBurst } from '@/lib/confetti';
 import { useToast } from '@/components/ui/toaster';
 import { COURSES, ROLES } from '@/data/catalog';
 import { coursesForSkill, skillGap } from '@/lib/rules';
@@ -63,42 +66,68 @@ export default function SkillGap() {
         />
       </Suspense>
 
-      {selected && (
-        <Card className="border-primary/40 bg-secondary/40">
-          <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground uppercase">Selected 3D Node</span>
-                <Badge variant={selectedIsMissing ? 'destructive' : 'success'}>
-                  {selectedIsMissing ? 'Skill Gap' : 'Mastered'}
-                </Badge>
-              </div>
-              <p className="text-base font-bold">{selected.skill}</p>
-              {selectedCourses.length > 0 && (
-                <div className="flex flex-wrap gap-3 pt-1">
-                  {selectedCourses.slice(0, 2).map((c) => (
-                    <a key={c.id} className="inline-flex items-center gap-1 text-xs text-primary hover:underline" href={c.url} target="_blank" rel="noopener noreferrer">
-                      <Ext className="size-3" /> {c.title} ({c.provider})
-                    </a>
-                  ))}
+      <AnimatePresence mode="wait">
+        {selected && (
+          <motion.div
+            key={selected.skill}
+            initial={{ opacity: 0, y: 10, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.99 }}
+            transition={{ duration: 0.24, ease: LUXURY_EASE }}
+          >
+            <Card className="border-primary/40 bg-secondary/40 shadow-sm">
+              <CardContent className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs text-muted-foreground uppercase">Focused 3D Skill Node</span>
+                    <Badge variant={selectedIsMissing ? 'destructive' : 'success'}>
+                      {selectedIsMissing ? 'Skill Gap Beacon' : 'Mastered'}
+                    </Badge>
+                  </div>
+                  <p className="text-lg font-bold tracking-tight">{selected.skill}</p>
+                  {selectedCourses.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {selectedCourses.slice(0, 2).map((c) => (
+                        <Button key={c.id} size="sm" variant="outline" className="h-7 gap-1.5 rounded-full text-xs" asChild>
+                          <Link to={`/learning?course=${c.id}`}>
+                            <Play className="size-3 text-primary" /> {c.title}
+                          </Link>
+                        </Button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-            {selectedIsMissing && (
-              <Button
-                size="sm"
-                onClick={() => {
-                  addSkill(selected.skill);
-                  setSelected({ skill: selected.skill, status: 'matched' });
-                  toast(`Added ${selected.skill} to your profile — 3D node updated!`);
-                }}
-              >
-                <Plus /> Mark as Mastered
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      )}
+                <div className="flex items-center gap-2">
+                  {selectedIsMissing && (
+                    <Button
+                      size="sm"
+                      className="rounded-full"
+                      onClick={(e) => {
+                        addSkill(selected.skill);
+                        fireConfettiBurst(e.clientX, e.clientY);
+                        setSelected({ skill: selected.skill, status: 'matched' });
+                        toast(`Added ${selected.skill} to your profile — 3D node updated!`);
+                      }}
+                    >
+                      <Plus className="size-4" /> Mark as Mastered
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="size-8 rounded-full"
+                    aria-label="Clear focused skill"
+                    onClick={() => setSelected(null)}
+                  >
+                    <X className="size-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>

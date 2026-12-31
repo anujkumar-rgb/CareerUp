@@ -1,7 +1,10 @@
-// Interactive 3D Skill Galaxy rendered with Three.js WebGL:
-// - Drag 360° to orbit with inertia damping, zoom +/-, toggle auto-orbit
-// - Raycast hover & click on live 3D skill nodes (matched vs missing vs extra)
-// - Crisp 2D screen-space projected DOM skill labels updated at 60fps without React re-renders
+// Interactive 3D Skill Galaxy rendered with Three.js WebGL + UnrealBloomPass:
+// - Counter-rotating outer geodesic wireframe + breathing inner core
+// - Glowing data-packet pulses traveling outward from core along connector beams
+// - Amber Gap node vertical bobbing + expanding horizontal sonar ring beacons
+// - Smooth camera fly-to (position + lookAt lerp) on 3D node or 2D pill click
+// - Clickable legend pills (Mastered / Gap / Bonus) dimming peers to 0.15 opacity & boosting bloom
+// - Depth-scaled, collision-nudged 2D screen-space labels (prevents overlapping skill pills)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -45,7 +48,7 @@ export default function SkillGraph3D({
   accent = 'emerald',
   selectedSkill,
   onSelectSkill,
-  heightClass = 'h-[380px]',
+  heightClass = 'h-[400px]',
   className,
 }: SkillGraph3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -53,15 +56,50 @@ export default function SkillGraph3D({
   const selectCbRef = useRef(onSelectSkill);
   selectCbRef.current = onSelectSkill;
 
+  const selectedSkillRef = useRef<string | null>(selectedSkill ?? null);
+  selectedSkillRef.current = selectedSkill ?? null;
+
   const [autoRotate, setAutoRotate] = useState(true);
   const autoRotateRef = useRef(true);
   autoRotateRef.current = autoRotate;
 
+  const [filterStatus, setFilterStatus] = useState<SkillNodeStatus | null>(null);
+  const filterStatusRef = useRef<SkillNodeStatus | null>(null);
+  filterStatusRef.current = filterStatus;
+
   const [hovered, setHovered] = useState<SkillNodeDatum | null>(null);
   const [fallback, setFallback] = useState(false);
 
-  // Camera control refs exposed to toolbar buttons
+  // Camera orbit + smooth lookAt focus rig shared across toolbar buttons, label clicks & 3D clicks
   const controlsRef = useRef({ zoom: 8.8, yaw: 0.35, pitch: 0.28 });
+  const focusTargetRef = useRef(new THREE.Vector3(0, 0, 0));
+  const nodePosMapRef = useRef<Record<string, THREE.Vector3>>({});
+
+  const flyToSkill = (skillName: string) => {
+    const pos = nodePosMapRef.current[skillName];
+    if (!pos) return;
+    focusTargetRef.current.copy(pos).multiplyScalar(0.55);
+    controlsRef.current.yaw = Math.atan2(pos.x, pos.z);
+    controlsRef.current.pitch = Math.max(-0.5, Math.min(0.65, Math.atan2(pos.y, Math.hypot(pos.x, pos.z)) + 0.14));
+    controlsRef.current.zoom = 6.4;
+    setAutoRotate(false);
+  };
+
+  const resetCamera = () => {
+    focusTargetRef.current.set(0, 0, 0);
+    controlsRef.current = { zoom: 8.8, yaw: 0.35, pitch: 0.28 };
+    setFilterStatus(null);
+    setAutoRotate(true);
+  };
+
+  // Sync camera focus smoothly if parent changes selectedSkill
+  useEffect(() => {
+    if (selectedSkill && nodePosMapRef.current[selectedSkill]) {
+      flyToSkill(selectedSkill);
+    } else if (!selectedSkill) {
+      focusTargetRef.current.set(0, 0, 0);
+    }
+  }, [selectedSkill]);
 
   const nodes = useMemo<SkillNodeDatum[]>(() => {
     const seen = new Set<string>();
@@ -107,14 +145,17 @@ export default function SkillGraph3D({
     scene.background = new THREE.Color(0x020617);
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 100);
 
-    // Three.js UnrealBloomPass Post-Processing (falls back seamlessly to standard renderer if unsupported)
+    // Three.js UnrealBloomPass Post-Processing
     let composer: EffectComposer | null = null;
+    let bloomPass: UnrealBloomPass | null = null;
     try {
       composer = new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene, camera));
-      composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), 0.55, 0.55, 0.35));
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.56, 0.55, 0.34);
+      composer.addPass(bloomPass);
     } catch {
       composer = null;
+      bloomPass = null;
     }
 
     const disposables: { dispose: () => void }[] = [];
@@ -125,10 +166,10 @@ export default function SkillGraph3D({
 
     // Lighting
     scene.add(new THREE.AmbientLight(0xdbeafe, 0.65));
-    const key = new THREE.PointLight(palette.core, 2.4, 30);
+    const key = new THREE.PointLight(palette.core, 2.5, 30);
     key.position.set(6, 7, 8);
     scene.add(key);
-    const fill = new THREE.PointLight(0xf59e0b, 1.4, 24);
+    const fill = new THREE.PointLight(0xf59e0b, 1.5, 24);
     fill.position.set(-7, -4, 5);
     scene.add(fill);
 
@@ -162,12 +203,12 @@ export default function SkillGraph3D({
     const dustMat = track(new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.055, transparent: true, opacity: 0.55 }));
     world.add(new THREE.Points(dustGeo, dustMat));
 
-    // Central Role Core
+    // Central Role Core + Counter-Rotating Outer Geodesic Wireframe
     const coreGeo = track(new THREE.IcosahedronGeometry(0.76, 1));
     const coreMat = track(new THREE.MeshStandardMaterial({
       color: palette.core,
       emissive: palette.core,
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.55,
       metalness: 0.65,
       roughness: 0.25,
       flatShading: true,
@@ -175,7 +216,7 @@ export default function SkillGraph3D({
     const coreMesh = new THREE.Mesh(coreGeo, coreMat);
     world.add(coreMesh);
 
-    const coreCageGeo = track(new THREE.WireframeGeometry(track(new THREE.IcosahedronGeometry(0.96, 1))));
+    const coreCageGeo = track(new THREE.WireframeGeometry(track(new THREE.IcosahedronGeometry(1.02, 1))));
     const coreCageMat = track(new THREE.LineBasicMaterial({ color: palette.matched, transparent: true, opacity: 0.55 }));
     const coreCage = new THREE.LineSegments(coreCageGeo, coreCageMat);
     world.add(coreCage);
@@ -194,21 +235,36 @@ export default function SkillGraph3D({
     outerGuide.rotation.y = 0.22;
     world.add(outerGuide);
 
-    // Skill Node Meshes + Connector Beams
+    // Skill Node Meshes + Connector Beams + Data-Packet Pulses + Gap Sonar Rings
     interface InteractiveNode {
       datum: SkillNodeDatum;
       mesh: THREE.Mesh;
+      mat: THREE.MeshStandardMaterial;
       halo: THREE.Mesh;
+      haloMat: THREE.MeshBasicMaterial;
+      sonarRing: THREE.Mesh | null;
+      sonarMat: THREE.MeshBasicMaterial | null;
+      beamGeo: THREE.BufferGeometry;
+      beamMat: THREE.LineBasicMaterial;
+      packet: THREE.Mesh;
+      packetMat: THREE.MeshBasicMaterial;
+      packetSpeed: number;
+      packetOffset: number;
       basePos: THREE.Vector3;
       phase: number;
+      baseEmissive: number;
+      baseBeamOpacity: number;
     }
     const interactives: InteractiveNode[] = [];
     const pickables: THREE.Mesh[] = [];
+    const posMap: Record<string, THREE.Vector3> = {};
 
     const matchedGeo = track(new THREE.SphereGeometry(0.24, 18, 18));
-    const missingGeo = track(new THREE.OctahedronGeometry(0.26, 0));
+    const missingGeo = track(new THREE.OctahedronGeometry(0.28, 0));
     const extraGeo = track(new THREE.DodecahedronGeometry(0.2, 0));
     const haloGeo = track(new THREE.RingGeometry(0.32, 0.39, 24));
+    const sonarGeo = track(new THREE.RingGeometry(0.36, 0.44, 32));
+    const packetGeo = track(new THREE.SphereGeometry(0.055, 8, 8));
 
     const groups: Record<SkillNodeStatus, SkillNodeDatum[]> = {
       matched: nodes.filter((n) => n.status === 'matched'),
@@ -221,17 +277,22 @@ export default function SkillGraph3D({
         const angle = (idx / Math.max(1, list.length)) * Math.PI * 2 + phaseOffset;
         const y = Math.sin(angle * 2 + phaseOffset) * yAmp;
         const basePos = new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+        posMap[datum.name] = basePos.clone();
 
         const isMatched = datum.status === 'matched';
         const isMissing = datum.status === 'missing';
         const color = isMatched ? palette.matched : isMissing ? 0xf59e0b : 0x38bdf8;
         const geo = isMatched ? matchedGeo : isMissing ? missingGeo : extraGeo;
+        const baseEmissive = isMatched ? 0.65 : isMissing ? 0.85 : 0.35;
+
         const mat = track(new THREE.MeshStandardMaterial({
           color,
           emissive: color,
-          emissiveIntensity: isMatched ? 0.55 : isMissing ? 0.45 : 0.3,
-          roughness: 0.3,
-          metalness: 0.6,
+          emissiveIntensity: baseEmissive,
+          roughness: 0.28,
+          metalness: 0.58,
+          transparent: true,
+          opacity: 1,
           wireframe: isMissing,
         }));
         const mesh = new THREE.Mesh(geo, mat);
@@ -244,28 +305,75 @@ export default function SkillGraph3D({
           color,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: selectedSkill === datum.name ? 0.85 : 0.25,
+          opacity: 0.28,
         }));
         const halo = new THREE.Mesh(haloGeo, haloMat);
         halo.position.copy(basePos);
         world.add(halo);
 
-        // Connector beam to core
-        const beamGeo = track(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), basePos]));
+        // Expanding horizontal sonar beacon ring specifically for amber Gap nodes
+        let sonarRing: THREE.Mesh | null = null;
+        let sonarMat: THREE.MeshBasicMaterial | null = null;
+        if (isMissing) {
+          sonarMat = track(new THREE.MeshBasicMaterial({
+            color: 0xfbbf24,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.65,
+          }));
+          sonarRing = new THREE.Mesh(sonarGeo, sonarMat);
+          sonarRing.rotation.x = -Math.PI / 2;
+          sonarRing.position.copy(basePos);
+          world.add(sonarRing);
+        }
+
+        // Dynamic connector beam from core -> node
+        const baseBeamOpacity = isMatched ? 0.55 : isMissing ? 0.42 : 0.22;
+        const beamPositions = new Float32Array([0, 0, 0, basePos.x, basePos.y, basePos.z]);
+        const beamGeo = track(new THREE.BufferGeometry());
+        beamGeo.setAttribute('position', new THREE.BufferAttribute(beamPositions, 3));
         const beamMat = track(new THREE.LineBasicMaterial({
           color,
           transparent: true,
-          opacity: isMatched ? 0.55 : isMissing ? 0.34 : 0.24,
+          opacity: baseBeamOpacity,
         }));
         world.add(new THREE.Line(beamGeo, beamMat));
 
-        interactives.push({ datum, mesh, halo, basePos, phase: idx * 0.9 + phaseOffset });
+        // Glowing data-packet pulse traveling along the connector line
+        const packetMat = track(new THREE.MeshBasicMaterial({
+          color: isMatched ? 0xa7f3d0 : isMissing ? 0xfde68a : 0xbae6fd,
+          transparent: true,
+          opacity: isMatched ? 0.95 : 0.72,
+        }));
+        const packet = new THREE.Mesh(packetGeo, packetMat);
+        world.add(packet);
+
+        interactives.push({
+          datum,
+          mesh,
+          mat,
+          halo,
+          haloMat,
+          sonarRing,
+          sonarMat,
+          beamGeo,
+          beamMat,
+          packet,
+          packetMat,
+          packetSpeed: isMatched ? 0.42 + (idx % 3) * 0.08 : isMissing ? 0.34 : 0.24,
+          packetOffset: (idx * 0.31 + phaseOffset) % 1,
+          basePos,
+          phase: idx * 0.9 + phaseOffset,
+          baseEmissive,
+          baseBeamOpacity,
+        });
       });
     };
 
-    placeRing(groups.matched, 2.35, 0.72, 0.2);
+    placeRing(groups.matched, 2.35, 0.75, 0.2);
     placeRing(groups.missing, 3.45, 1.05, 0.85);
-    placeRing(groups.extra, 3.95, 1.25, 1.5);
+    placeRing(groups.extra, 4.05, 1.32, 1.55);
+    nodePosMapRef.current = posMap;
 
     // Drag-to-orbit + raycasting
     const raycaster = new THREE.Raycaster();
@@ -325,11 +433,7 @@ export default function SkillGraph3D({
         const hit = raycaster.intersectObjects(pickables, false)[0];
         const datum = hit?.object.userData?.datum as SkillNodeDatum | undefined;
         if (datum) {
-          // Smoothly fly camera yaw/pitch toward the clicked 3D skill node
-          const p = hit.object.position;
-          controlsRef.current.yaw = Math.atan2(p.x, p.z);
-          controlsRef.current.pitch = Math.max(-0.55, Math.min(0.65, Math.atan2(p.y, Math.hypot(p.x, p.z)) + 0.12));
-          controlsRef.current.zoom = 7.4;
+          flyToSkill(datum.name);
           selectCbRef.current?.(datum.name, datum.status);
         }
       }
@@ -337,7 +441,7 @@ export default function SkillGraph3D({
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      controlsRef.current.zoom = Math.max(5.2, Math.min(13.5, controlsRef.current.zoom + e.deltaY * 0.004));
+      controlsRef.current.zoom = Math.max(5.0, Math.min(13.5, controlsRef.current.zoom + e.deltaY * 0.004));
     };
 
     renderer.domElement.style.cursor = 'grab';
@@ -362,68 +466,188 @@ export default function SkillGraph3D({
     });
     io.observe(container);
 
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const proj = new THREE.Vector3();
+    const smoothLookAt = new THREE.Vector3(0, 0, 0);
+    const scaleVec = new THREE.Vector3();
     let raf = 0;
     let time = 0;
+    let prevNow = performance.now();
     let smoothYaw = controlsRef.current.yaw;
     let smoothPitch = controlsRef.current.pitch;
     let smoothZoom = controlsRef.current.zoom;
 
-    const animate = () => {
+    const animate = (now: number) => {
       raf = requestAnimationFrame(animate);
-      if (!visible) return;
-      time += 0.015;
+      if (!visible) {
+        prevNow = now;
+        return;
+      }
+      const delta = Math.min(0.05, Math.max(0.001, (now - prevNow) / 1000));
+      prevNow = now;
+      if (!reducedMotion) time += delta;
 
-      if (autoRotateRef.current && !dragging) {
-        controlsRef.current.yaw += 0.0032;
+      if (autoRotateRef.current && !dragging && !reducedMotion) {
+        controlsRef.current.yaw += delta * 0.2;
       }
 
-      smoothYaw += (controlsRef.current.yaw - smoothYaw) * 0.1;
-      smoothPitch += (controlsRef.current.pitch - smoothPitch) * 0.1;
-      smoothZoom += (controlsRef.current.zoom - smoothZoom) * 0.12;
+      // Smooth camera fly-to interpolation (position + lookAt target)
+      const lerpAlpha = Math.min(1, delta * 5.2);
+      smoothYaw = THREE.MathUtils.lerp(smoothYaw, controlsRef.current.yaw, lerpAlpha);
+      smoothPitch = THREE.MathUtils.lerp(smoothPitch, controlsRef.current.pitch, lerpAlpha);
+      smoothZoom = THREE.MathUtils.lerp(smoothZoom, controlsRef.current.zoom, lerpAlpha);
+      smoothLookAt.lerp(focusTargetRef.current, lerpAlpha);
 
       camera.position.set(
-        Math.sin(smoothYaw) * Math.cos(smoothPitch) * smoothZoom,
-        Math.sin(smoothPitch) * smoothZoom,
-        Math.cos(smoothYaw) * Math.cos(smoothPitch) * smoothZoom,
+        smoothLookAt.x + Math.sin(smoothYaw) * Math.cos(smoothPitch) * smoothZoom,
+        smoothLookAt.y + Math.sin(smoothPitch) * smoothZoom,
+        smoothLookAt.z + Math.cos(smoothYaw) * Math.cos(smoothPitch) * smoothZoom,
       );
-      camera.lookAt(0, 0, 0);
+      camera.lookAt(smoothLookAt);
 
-      coreMesh.rotation.y = time * 0.45;
-      coreMesh.rotation.x = time * 0.25;
-      coreCage.rotation.y = -time * 0.3;
+      // Counter-rotating core wireframe & breathing inner core
+      if (!reducedMotion) {
+        coreMesh.rotation.y += delta * 0.45;
+        coreMesh.rotation.x += delta * 0.22;
+        const pulse = 1 + Math.sin(time * 2.1) * 0.045;
+        coreMesh.scale.set(pulse, pulse, pulse);
+
+        coreCage.rotation.y -= delta * 0.28;
+        coreCage.rotation.x = Math.sin(time * 0.45) * 0.16;
+      }
+
+      // Filter-triggered bloom boost when isolating Gap/Mastered/Bonus nodes
+      const activeFilter = filterStatusRef.current;
+      if (bloomPass) {
+        const targetStrength = activeFilter === 'missing' ? 0.88 : activeFilter ? 0.72 : 0.56;
+        bloomPass.strength = THREE.MathUtils.lerp(bloomPass.strength, targetStrength, Math.min(1, delta * 6));
+      }
 
       const cw = container.clientWidth;
       const ch = container.clientHeight;
+      const labelLayout: {
+        name: string;
+        el: HTMLButtonElement;
+        x: number;
+        y: number;
+        z: number;
+        inFront: boolean;
+        dimmed: boolean;
+      }[] = [];
 
       for (const item of interactives) {
-        const bob = Math.sin(time * 1.4 + item.phase) * 0.07;
+        const isGap = item.datum.status === 'missing';
+        const isFilteredOut = activeFilter !== null && item.datum.status !== activeFilter;
+        const isHighlightedByFilter = activeFilter !== null && item.datum.status === activeFilter;
+
+        // Magnetic vertical bobbing (stronger beacon hover on amber Gap nodes)
+        const bobAmp = isGap ? 0.16 : 0.065;
+        const bobFreq = isGap ? 2.2 : 1.35;
+        const bob = reducedMotion ? 0 : Math.sin(time * bobFreq + item.phase) * bobAmp;
         item.mesh.position.y = item.basePos.y + bob;
-        item.mesh.rotation.y = time * 0.9 + item.phase;
+        if (!reducedMotion) {
+          item.mesh.rotation.y += delta * (isGap ? 1.15 : 0.75);
+        }
+
+        // Update connector beam tip to track live bobbing node
+        const beamAttr = item.beamGeo.getAttribute('position') as THREE.BufferAttribute;
+        beamAttr.setXYZ(1, item.mesh.position.x, item.mesh.position.y, item.mesh.position.z);
+        beamAttr.needsUpdate = true;
+
+        // Animate glowing data-packet pulse traveling outward from core -> node
+        const u = reducedMotion ? 0.5 : (time * item.packetSpeed + item.packetOffset) % 1;
+        item.packet.position.set(
+          item.mesh.position.x * u,
+          item.mesh.position.y * u,
+          item.mesh.position.z * u,
+        );
+        const packetScale = isFilteredOut ? 0.45 : (0.75 + Math.sin(u * Math.PI) * 0.55);
+        item.packet.scale.setScalar(packetScale);
+        item.packetMat.opacity = isFilteredOut ? 0.1 : Math.sin(u * Math.PI) * (isHighlightedByFilter ? 1 : 0.9);
+
+        // Update billboard halo & Gap expanding horizontal sonar ring beacon
         item.halo.position.copy(item.mesh.position);
         item.halo.lookAt(camera.position);
 
-        const active = hoveredName === item.datum.name || selectedSkill === item.datum.name;
-        const targetScale = active ? 1.42 : 1;
-        item.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.16);
-        item.halo.scale.lerp(new THREE.Vector3(active ? 1.55 : 1, active ? 1.55 : 1, 1), 0.16);
+        if (item.sonarRing && item.sonarMat) {
+          item.sonarRing.position.copy(item.mesh.position);
+          const cycle = reducedMotion ? 0.35 : (time * 0.68 + item.phase * 0.3) % 1;
+          const s = 1 + cycle * 1.55;
+          item.sonarRing.scale.set(s, s, 1);
+          item.sonarMat.opacity = isFilteredOut ? 0.08 : (1 - cycle) * (isHighlightedByFilter ? 0.9 : 0.65);
+        }
 
-        // Project 3D node position onto crisp 2D DOM label
+        // Filter dimming (0.15 opacity) vs bloom boost
+        const active = hoveredName === item.datum.name || selectedSkillRef.current === item.datum.name;
+        const targetOpacity = isFilteredOut ? 0.15 : 1;
+        const targetEmissive = isFilteredOut
+          ? 0.08
+          : active
+            ? 1.75
+            : isHighlightedByFilter
+              ? 1.55
+              : item.baseEmissive;
+
+        item.mat.opacity = THREE.MathUtils.lerp(item.mat.opacity, targetOpacity, lerpAlpha);
+        item.mat.emissiveIntensity = THREE.MathUtils.lerp(item.mat.emissiveIntensity, targetEmissive, lerpAlpha);
+        item.beamMat.opacity = THREE.MathUtils.lerp(
+          item.beamMat.opacity,
+          isFilteredOut ? 0.06 : isHighlightedByFilter ? 0.78 : item.baseBeamOpacity,
+          lerpAlpha,
+        );
+        item.haloMat.opacity = THREE.MathUtils.lerp(
+          item.haloMat.opacity,
+          isFilteredOut ? 0.05 : active ? 0.9 : isHighlightedByFilter ? 0.55 : 0.25,
+          lerpAlpha,
+        );
+
+        const targetScale = active ? 1.42 : isHighlightedByFilter ? 1.18 : 1;
+        scaleVec.set(targetScale, targetScale, targetScale);
+        item.mesh.scale.lerp(scaleVec, 0.16);
+        scaleVec.set(active ? 1.58 : 1, active ? 1.58 : 1, 1);
+        item.halo.scale.lerp(scaleVec, 0.16);
+
         const el = labelRefs.current[item.datum.name];
         if (el) {
           proj.copy(item.mesh.position).project(camera);
-          const inFront = proj.z < 1;
-          const x = (proj.x * 0.5 + 0.5) * cw;
-          const y = (-proj.y * 0.5 + 0.5) * ch;
-          el.style.opacity = inFront ? '1' : '0';
-          el.style.transform = `translate3d(${x}px, ${y + 16}px, 0) translateX(-50%)`;
+          labelLayout.push({
+            name: item.datum.name,
+            el,
+            x: (proj.x * 0.5 + 0.5) * cw,
+            y: (-proj.y * 0.5 + 0.5) * ch + 18,
+            z: proj.z,
+            inFront: proj.z < 1,
+            dimmed: isFilteredOut,
+          });
         }
+      }
+
+      // Depth-sort projected labels & gently separate colliding foreground/background pills
+      labelLayout.sort((a, b) => a.z - b.z);
+      const placed: { x: number; y: number }[] = [];
+      for (let i = 0; i < labelLayout.length; i += 1) {
+        const lbl = labelLayout[i];
+        let yAdj = lbl.y;
+        for (const p of placed) {
+          if (Math.abs(lbl.x - p.x) < 74 && Math.abs(yAdj - p.y) < 22) {
+            yAdj = p.y + (yAdj >= p.y ? 22 : -22);
+          }
+        }
+        placed.push({ x: lbl.x, y: yAdj });
+
+        // Depth cueing: closer pills crisp & larger, rear pills softer so labels never clash
+        const depthFactor = THREE.MathUtils.clamp((1 - lbl.z) * 1.4, 0, 1);
+        const pillScale = lbl.name === selectedSkillRef.current ? 1.06 : 0.86 + depthFactor * 0.14;
+        const baseAlpha = lbl.dimmed ? 0.18 : 0.56 + depthFactor * 0.44;
+        lbl.el.style.zIndex = String(100 - i);
+        lbl.el.style.opacity = lbl.inFront ? String(Number(baseAlpha.toFixed(2))) : '0';
+        lbl.el.style.transform = `translate3d(${lbl.x.toFixed(1)}px, ${yAdj.toFixed(1)}px, 0) translateX(-50%) scale(${pillScale.toFixed(2)})`;
       }
 
       if (composer) composer.render();
       else renderer.render(scene, camera);
     };
-    animate();
+    raf = requestAnimationFrame(animate);
 
     return () => {
       cancelAnimationFrame(raf);
@@ -440,9 +664,12 @@ export default function SkillGraph3D({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [nodes, accent, selectedSkill]);
+  }, [nodes, accent]);
 
   const paletteGlow = ACCENT_HEX[accent].glow;
+  const toggleFilter = (status: SkillNodeStatus) => {
+    setFilterStatus((prev) => (prev === status ? null : status));
+  };
 
   return (
     <div
@@ -483,7 +710,7 @@ export default function SkillGraph3D({
           size="icon"
           variant="ghost"
           className="size-7 text-slate-200 hover:bg-white/10 hover:text-white"
-          onClick={() => { controlsRef.current.zoom = Math.max(5.2, controlsRef.current.zoom - 1.2); }}
+          onClick={() => { controlsRef.current.zoom = Math.max(5.0, controlsRef.current.zoom - 1.2); }}
           aria-label="Zoom in"
         >
           <ZoomIn className="size-3.5" />
@@ -503,9 +730,9 @@ export default function SkillGraph3D({
           size="icon"
           variant="ghost"
           className="size-7 text-slate-200 hover:bg-white/10 hover:text-white"
-          onClick={() => { controlsRef.current = { zoom: 8.8, yaw: 0.35, pitch: 0.28 }; }}
+          onClick={resetCamera}
           aria-label="Reset camera"
-          title="Reset view"
+          title="Reset camera & filters"
         >
           <RotateCcw className="size-3.5" />
         </Button>
@@ -514,7 +741,7 @@ export default function SkillGraph3D({
       {/* WebGL Canvas mount */}
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Projected 2D Skill Node Labels */}
+      {/* Projected 2D Skill Node Labels (depth-scaled + collision-nudged) */}
       {!fallback && (
         <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
           {nodes.map((node) => {
@@ -524,12 +751,15 @@ export default function SkillGraph3D({
                 key={node.name}
                 ref={(el) => { labelRefs.current[node.name] = el; }}
                 type="button"
-                onClick={() => onSelectSkill?.(node.name, node.status)}
+                onClick={() => {
+                  flyToSkill(node.name);
+                  onSelectSkill?.(node.name, node.status);
+                }}
                 className={cn(
                   'pointer-events-auto absolute top-0 left-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium whitespace-nowrap backdrop-blur-xs transition-colors',
-                  node.status === 'matched' && 'border-emerald-400/40 bg-emerald-950/75 text-emerald-200 hover:border-emerald-300',
-                  node.status === 'missing' && 'border-amber-400/45 bg-amber-950/75 text-amber-200 hover:border-amber-300',
-                  node.status === 'extra' && 'border-sky-400/40 bg-sky-950/75 text-sky-200 hover:border-sky-300',
+                  node.status === 'matched' && 'border-emerald-400/40 bg-emerald-950/80 text-emerald-200 hover:border-emerald-300',
+                  node.status === 'missing' && 'border-amber-400/50 bg-amber-950/85 text-amber-200 hover:border-amber-300',
+                  node.status === 'extra' && 'border-sky-400/40 bg-sky-950/80 text-sky-200 hover:border-sky-300',
                   active && 'ring-1 ring-white',
                 )}
                 style={{ opacity: 0 }}
@@ -549,17 +779,64 @@ export default function SkillGraph3D({
         </div>
       )}
 
-      {/* Bottom Legend & Live Hover Readout */}
+      {/* Interactive Filter Legend Pills & Live Hover Readout */}
       <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-20 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-300">
-        <div className="flex flex-wrap items-center gap-3 rounded-md border border-white/10 bg-slate-900/80 px-2.5 py-1 backdrop-blur-xs">
-          <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-400" /> Mastered ({matched.length})</span>
-          {missing.length > 0 && <span className="inline-flex items-center gap-1.5"><span className="size-2 rotate-45 border border-amber-400 bg-amber-400/30" /> Gap ({missing.length})</span>}
-          {extra.length > 0 && <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-sky-400" /> Bonus ({Math.min(extra.length, 8)})</span>}
+        <div
+          className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-slate-900/85 p-1 backdrop-blur-xs"
+          role="group"
+          aria-label="Filter 3D skill nodes"
+        >
+          <button
+            type="button"
+            aria-pressed={filterStatus === 'matched'}
+            onClick={() => toggleFilter('matched')}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 transition',
+              filterStatus === 'matched'
+                ? 'bg-emerald-500/25 text-emerald-200 ring-1 ring-emerald-400'
+                : 'hover:bg-white/10',
+            )}
+          >
+            <span className="size-2 rounded-full bg-emerald-400" /> Mastered ({matched.length})
+          </button>
+          {missing.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={filterStatus === 'missing'}
+              onClick={() => toggleFilter('missing')}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 transition',
+                filterStatus === 'missing'
+                  ? 'bg-amber-500/25 text-amber-200 ring-1 ring-amber-400'
+                  : 'hover:bg-white/10',
+              )}
+            >
+              <span className="size-2 rotate-45 border border-amber-400 bg-amber-400/35" /> Gap ({missing.length})
+            </button>
+          )}
+          {extra.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={filterStatus === 'extra'}
+              onClick={() => toggleFilter('extra')}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 transition',
+                filterStatus === 'extra'
+                  ? 'bg-sky-500/25 text-sky-200 ring-1 ring-sky-400'
+                  : 'hover:bg-white/10',
+              )}
+            >
+              <span className="size-2 rounded-full bg-sky-400" /> Bonus ({Math.min(extra.length, 8)})
+            </button>
+          )}
         </div>
+
         <span className="rounded-md border border-white/10 bg-slate-900/80 px-2.5 py-1 text-slate-300 backdrop-blur-xs">
           {hovered
             ? `NODE: ${hovered.name.toUpperCase()} [${hovered.status.toUpperCase()}]`
-            : 'DRAG TO ORBIT · SCROLL ZOOM · CLICK NODE'}
+            : filterStatus
+              ? `FILTER: ${filterStatus.toUpperCase()} · CLICK AGAIN FOR ALL`
+              : 'DRAG TO ORBIT · SCROLL ZOOM · CLICK NODE'}
         </span>
       </div>
     </div>
