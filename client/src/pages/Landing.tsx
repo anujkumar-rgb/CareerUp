@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompanyLogo } from '@/components/common';
+import ScrollShowcase from '@/components/ScrollShowcase';
 import { COLLEGES, COMPANIES, COURSES, HACKATHONS, INTERNSHIPS, JOBS, ROLES } from '@/data/catalog';
 import { useStore } from '@/store';
 
@@ -178,6 +179,9 @@ export default function Landing() {
             </div>
           </div>
         </section>
+
+        {/* Luxury Scroll-Driven Portal Reveal & Blueprint-to-Production Morph */}
+        <ScrollShowcase />
 
         {/* Real Connected Companies Strip */}
         <section className="flex flex-col gap-4 rounded-2xl border bg-card p-6">
