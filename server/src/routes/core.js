@@ -13,7 +13,7 @@ import { requireAuth, signToken } from '../middleware/auth.js';
 import { buildState } from '../lib/state.js';
 import { ah, bad, forbidden, HttpError, newId, normalizeExternalUrl, notFound, oneOf, out, str, strArr } from '../lib/util.js';
 import { firebaseAuthSchema, googleAuthSchema, googleDemoAuthSchema, loginSchema, registerSchema, validate } from '../lib/schemas.js';
-import { avatarUpload, RESUMES_DIR, resumeUpload } from '../lib/uploads.js';
+import { avatarUpload, RESUMES_DIR, resumeUpload, verifyFileMagicBytes } from '../lib/uploads.js';
 import { emitSync } from '../lib/realtime.js';
 import { getClientIp, getWafTelemetry } from '../lib/waf.js';
 import {
@@ -598,6 +598,10 @@ router.patch('/users/me', ah(async (req, res) => {
 // ---------- Multer multipart file uploads (avatars & PDF resumes) ----------
 router.post('/users/me/avatar', avatarUpload.single('file'), ah(async (req, res) => {
   if (!req.file) throw bad('Please attach an image file.');
+  if (!verifyFileMagicBytes(req.file.path, 'image')) {
+    try { fs.unlinkSync(req.file.path); } catch { /* ignore */ }
+    throw bad('Spoofed image file rejected — binary signature must be a valid JPG, PNG, or WebP.');
+  }
   const avatarUrl = `/uploads/avatars/${req.file.filename}`;
   await M.User.updateOne({ _id: req.me._id }, { $set: { avatarUrl } });
   emitSync();
@@ -606,6 +610,10 @@ router.post('/users/me/avatar', avatarUpload.single('file'), ah(async (req, res)
 
 router.post('/users/me/resume', resumeUpload.single('file'), ah(async (req, res) => {
   if (!req.file) throw bad('Please attach a PDF resume.');
+  if (!verifyFileMagicBytes(req.file.path, 'pdf')) {
+    try { fs.unlinkSync(req.file.path); } catch { /* ignore */ }
+    throw bad('Spoofed PDF file rejected — binary signature must begin with %PDF-.');
+  }
   const resumeName = str(req.file.originalname || 'resume.pdf', 200);
   await M.User.updateOne(
     { _id: req.me._id },
