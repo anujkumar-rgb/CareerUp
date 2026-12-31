@@ -1,6 +1,7 @@
 // Login / Register (FR1). Passwords are hashed with bcrypt on the server; sessions use a JWT.
 import { lazy, Suspense, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { ArrowLeft, BookMarked, KeyRound, Phone, Rocket, ShieldCheck, Swords } from 'lucide-react';
 import { api, setToken } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -243,6 +244,7 @@ export default function Auth() {
                 )}
               </TabsContent>
               <TabsContent value="phone">
+                <motion.div key={otpSent ? 'otp-step' : 'phone-step'} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
                 {!otpSent ? (
                   <form onSubmit={onSendOtp} className="pt-2">
                     <FieldGroup>
@@ -307,6 +309,7 @@ export default function Auth() {
                     </FieldGroup>
                   </form>
                 )}
+                </motion.div>
               </TabsContent>
               <TabsContent value="register">
                 <form onSubmit={onRegister}>
