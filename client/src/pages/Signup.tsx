@@ -19,6 +19,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LoadingButton } from '@/components/common';
 import GoogleAuthButton from '@/components/GoogleAuthButton';
+import { CheckmarkDraw } from '@/components/MotionPrimitives';
 import { useToast } from '@/components/ui/toaster';
 import { COLLEGES, ROLES } from '@/data/catalog';
 import { useStore } from '@/store';
@@ -112,6 +113,7 @@ export default function Signup() {
 
   const [step, setStep] = useState(1);
   const [dir, setDir] = useState(1);
+  const [shakeCount, setShakeCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -129,15 +131,21 @@ export default function Signup() {
   const pw = useMemo(() => passwordStrength(form.password), [form.password]);
   const currentMeta = STEP_META[step - 1] ?? STEP_META[0];
 
+  const failValidation = (msg: string) => {
+    setError(msg);
+    setShakeCount((c) => c + 1);
+    return false;
+  };
+
   const validateCurrentStep = () => {
     setError('');
     if (step === 1) {
-      if (!form.name.trim()) { setError('Please enter your full name.'); return false; }
-      if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) { setError('Enter a valid email address.'); return false; }
+      if (!form.name.trim()) return failValidation('Please enter your full name.');
+      if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) return failValidation('Enter a valid email address.');
     }
     if (step === 2) {
-      if (form.password.length < 8) { setError('Password must be at least 8 characters.'); return false; }
-      if (form.password !== form.confirm) { setError('Passwords do not match.'); return false; }
+      if (form.password.length < 8) return failValidation('Password must be at least 8 characters.');
+      if (form.password !== form.confirm) return failValidation('Passwords do not match.');
     }
     return true;
   };
@@ -435,6 +443,10 @@ export default function Signup() {
 
                     {step === 4 && (
                       <>
+                        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                          <CheckmarkDraw className="shrink-0 text-emerald-500" />
+                          <span>All steps verified — ready to launch your CareerUp Command Center.</span>
+                        </div>
                         <div className="flex flex-col gap-2.5 rounded-2xl border bg-muted/40 p-4 text-xs">
                           <div className="flex items-center justify-between">
                             <span className="text-muted-foreground">Builder</span>
@@ -467,7 +479,15 @@ export default function Signup() {
                       </>
                     )}
 
-                    {error && <FieldError>{error}</FieldError>}
+                    {error && (
+                      <motion.div
+                        key={shakeCount}
+                        animate={{ x: [0, -6, 6, -4, 4, 0] }}
+                        transition={{ duration: 0.34 }}
+                      >
+                        <FieldError>{error}</FieldError>
+                      </motion.div>
+                    )}
 
                     <div className="flex items-center gap-2 pt-2">
                       {step > 1 && (

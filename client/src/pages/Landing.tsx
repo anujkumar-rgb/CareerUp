@@ -3,7 +3,7 @@
 // EVARA Interactive Tower Explorer, SERPENT Filterable Opportunities Grid, and floating AI status widget.
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/react';
 import {
   ArrowDown, ArrowRight, BadgeCheck, BarChart3, BookMarked, Building2, Code2, Compass,
   Cpu, Droplets, Filter, Flame, Globe2, Moon, Rocket, ShieldCheck, Sparkles, Sun, Swords, Terminal, Wifi, X,
@@ -15,6 +15,8 @@ import { CompanyLogo } from '@/components/common';
 import ScrollShowcase from '@/components/ScrollShowcase';
 import FannedCardArc from '@/components/FannedCardArc';
 import TiltCard from '@/components/TiltCard';
+import { PinnedHorizontalRail, ScrollStoryProgress } from '@/components/PinnedHorizontalRail';
+import { LUXURY_EASE, MagneticButton, MaskReveal, ScrollGradientText, SPRING_SNAPPY } from '@/components/MotionPrimitives';
 import { isWaterDropEnabled, setWaterDropEnabled } from '@/components/WaterDropOverlay';
 import { COLLEGES, COMPANIES, COURSES, HACKATHONS, INTERNSHIPS, JOBS, ROLES } from '@/data/catalog';
 import { useStore } from '@/store';
@@ -87,6 +89,20 @@ export default function Landing() {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [showFloatingStatus, setShowFloatingStatus] = useState(true);
   const [waterDropsOn, setWaterDropsOn] = useState<boolean>(() => isWaterDropEnabled());
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const [headerCompact, setHeaderCompact] = useState(false);
+  const { scrollY } = useScroll();
+
+  // Smart sticky header: compacts on scroll, hides cleanly on scroll down, reappears on scroll up
+  useMotionValueEvent(scrollY, 'change', (latest) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setHeaderCompact(latest > 36);
+    if (latest > 180 && latest - prev > 6) {
+      setHeaderHidden(true);
+    } else if (prev - latest > 4 || latest < 80) {
+      setHeaderHidden(false);
+    }
+  });
 
   const toggleWaterDrops = () => {
     const next = !waterDropsOn;
@@ -139,9 +155,17 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-background text-foreground">
-      {/* Minimal Sticky Public Navbar */}
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
+      <ScrollStoryProgress />
+
+      {/* Smart Sticky Public Navbar (compacts on scroll, hides on scroll down, springs back on scroll up) */}
+      <motion.header
+        animate={{ y: headerHidden ? '-100%' : '0%' }}
+        transition={{ duration: 0.28, ease: LUXURY_EASE }}
+        className={`sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md transition-shadow ${
+          headerCompact ? 'shadow-xs' : ''
+        }`}
+      >
+        <div className={`mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 transition-[height] duration-200 md:px-6 ${headerCompact ? 'h-14' : 'h-16'}`}>
           <Link to="/welcome" className="flex items-center gap-2.5 font-bold tracking-tight">
             <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
               <Rocket className="size-4" />
@@ -198,24 +222,29 @@ export default function Landing() {
             )}
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <main className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-8 md:px-6 md:py-12">
         {/* Luxury Obsidian AURA + UNITEDCARRIERS 3D Globe Hero */}
-        <section className="aura-obsidian relative overflow-hidden rounded-3xl border border-white/10 p-6 text-white shadow-2xl md:p-12">
-          {/* Concentric radial rings & vertical studio light beams */}
+        <section id="hero" className="aura-obsidian relative overflow-hidden rounded-3xl border border-white/10 p-6 text-white shadow-2xl md:p-12">
+          {/* Concentric radial rings, drifting ambient orb, vertical studio light beams & fine film grain */}
           <div aria-hidden="true" className="aura-rings pointer-events-none absolute inset-0 opacity-85" />
+          <div aria-hidden="true" className="aura-grain pointer-events-none absolute inset-0 opacity-[0.06] mix-blend-overlay" />
+          <div
+            aria-hidden="true"
+            className="animate-ambient-drift pointer-events-none absolute -top-24 -left-24 size-96 rounded-full bg-emerald-500/20 blur-3xl"
+          />
           <div aria-hidden="true" className="aura-beam pointer-events-none absolute top-0 left-1/4 h-full w-24 opacity-20" />
           <div aria-hidden="true" className="aura-beam pointer-events-none absolute top-0 right-1/4 h-full w-20 opacity-15" />
 
           <div className="relative z-10 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="flex min-w-0 flex-col gap-6"
-            >
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-col gap-6">
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: LUXURY_EASE }}
+                className="flex flex-wrap items-center gap-2"
+              >
                 <span className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1 font-mono text-[10px] tracking-[0.2em] text-emerald-300 uppercase backdrop-blur-xs">
                   <Sparkles className="size-3 text-amber-300" />
                   STUDENT BUILDER LAUNCHPAD · MERN + 3D
@@ -223,36 +252,51 @@ export default function Landing() {
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[10px] text-slate-300">
                   <ShieldCheck className="size-3 text-emerald-400" /> Zero-Trust Secured
                 </span>
-              </div>
+              </motion.div>
 
-              <h1 className="metallic-display text-4xl leading-[1.03] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-                Build real proof,{' '}
-                <span className="font-editorial font-normal italic text-emerald-300">launch globally.</span>
+              {/* Staggered Overflow-Hidden Mask Reveal Headline */}
+              <h1 className="text-4xl leading-[1.03] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
+                <MaskReveal delay={0.06}>
+                  <span className="metallic-display">Build real proof,</span>
+                </MaskReveal>
+                <MaskReveal delay={0.16}>
+                  <span className="font-editorial font-normal italic text-emerald-300">launch globally.</span>
+                </MaskReveal>
               </h1>
 
-              <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-                CareerUp unites a student project Launchpad, 1-on-1 peer mock interviews, an in-browser VS Code Sandbox, 83+ video lessons, 14 server-graded mock exams, and verifiable QR certificates.
-              </p>
+              <MaskReveal delay={0.26}>
+                <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+                  CareerUp unites a student project Launchpad, 1-on-1 peer mock interviews, an in-browser VS Code Sandbox, 83+ video lessons, 14 server-graded mock exams, and verifiable QR certificates.
+                </p>
+              </MaskReveal>
 
-              {/* Dual Pill CTAs (Solid Primary + Outlined Secondary) */}
+              {/* Magnetic Dual Pill CTAs (Solid Primary + Outlined Secondary) */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 {me ? (
                   <>
-                    <Button size="lg" className="rounded-full bg-emerald-500 px-6 text-slate-950 hover:bg-emerald-400" asChild>
-                      <Link to="/">Open Command Center <ArrowRight className="size-4" /></Link>
-                    </Button>
-                    <Button size="lg" variant="outline" className="rounded-full border-white/25 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white" asChild>
-                      <Link to="/signup">Create Another Account</Link>
-                    </Button>
+                    <MagneticButton>
+                      <Button size="lg" className="rounded-full bg-emerald-500 px-6 text-slate-950 hover:bg-emerald-400" asChild>
+                        <Link to="/">Open Command Center <ArrowRight className="size-4" /></Link>
+                      </Button>
+                    </MagneticButton>
+                    <MagneticButton>
+                      <Button size="lg" variant="outline" className="rounded-full border-white/25 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white" asChild>
+                        <Link to="/signup">Create Another Account</Link>
+                      </Button>
+                    </MagneticButton>
                   </>
                 ) : (
                   <>
-                    <Button size="lg" className="rounded-full bg-emerald-500 px-6 font-semibold text-slate-950 hover:bg-emerald-400" asChild>
-                      <Link to="/signup">Get Started Free <ArrowRight className="size-4" /></Link>
-                    </Button>
-                    <Button size="lg" variant="outline" className="rounded-full border-white/25 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white" asChild>
-                      <Link to="/login">Log in / Phone OTP</Link>
-                    </Button>
+                    <MagneticButton>
+                      <Button size="lg" className="rounded-full bg-emerald-500 px-6 font-semibold text-slate-950 hover:bg-emerald-400" asChild>
+                        <Link to="/signup">Get Started Free <ArrowRight className="size-4" /></Link>
+                      </Button>
+                    </MagneticButton>
+                    <MagneticButton>
+                      <Button size="lg" variant="outline" className="rounded-full border-white/25 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white" asChild>
+                        <Link to="/login">Log in / Phone OTP</Link>
+                      </Button>
+                    </MagneticButton>
                   </>
                 )}
               </div>
@@ -271,7 +315,7 @@ export default function Landing() {
                   </div>
                 ))}
               </div>
-            </motion.div>
+            </div>
 
             {/* Interactive Three.js 3D Global Hiring Globe (UNITEDCARRIERS + SERPENT Scroll Zoom) */}
             <div className="ambient-glass relative flex h-80 min-w-0 flex-col overflow-hidden rounded-3xl lg:h-[420px]">
@@ -298,13 +342,16 @@ export default function Landing() {
           {/* Subtle Scroll Indicator (SERPENT style) */}
           <div className="relative z-10 mt-8 flex justify-center">
             <a
-              href="#showcase"
+              href="#story"
               className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 font-mono text-[10px] tracking-[0.2em] text-slate-300 uppercase transition hover:border-white/30 hover:text-white"
             >
               Scroll to explore <ArrowDown className="size-3 animate-bounce text-emerald-400" />
             </a>
           </div>
         </section>
+
+        {/* Pinned Horizontal Case-Study Gallery + SVG Stroke-Draw Depth Line */}
+        <PinnedHorizontalRail signedIn={Boolean(me)} />
 
         {/* Scroll Day-to-Night Portal + Blueprint Morph + EVARA Career Tower Explorer */}
         <div id="showcase">
@@ -342,17 +389,20 @@ export default function Landing() {
         </section>
 
         {/* Cursor-Tracking 3D Fanned Glass Card Arc (raasta) */}
-        <FannedCardArc signedIn={Boolean(me)} />
+        <div id="deck">
+          <FannedCardArc signedIn={Boolean(me)} />
+        </div>
 
-        {/* Signature Features Grid with Cursor-Tracking 3D Tilt Cards */}
+        {/* Signature Features Grid with Cursor-Tracking 3D Tilt + Directional Glowing Borders */}
         <section id="features" className="flex flex-col gap-6">
           <div className="flex flex-col gap-2 text-center">
             <Badge variant="secondary" className="mx-auto w-fit font-mono text-[10px] tracking-wider uppercase">
               8-Point Craft · Built for Builders
             </Badge>
             <h2 className="font-editorial text-4xl font-normal tracking-tight sm:text-5xl">
-              Everything students need to go from{' '}
-              <span className="italic text-primary">learning to hired</span>
+              <ScrollGradientText>
+                Everything students need to go from <span className="italic">learning to hired</span>
+              </ScrollGradientText>
             </h2>
             <p className="mx-auto max-w-2xl text-sm text-muted-foreground sm:text-base">
               Zero recruiter spam, zero paywalled insights — just hands-on tools engineered around shipping projects, drilling interviews, and tracking velocity.
@@ -395,25 +445,35 @@ export default function Landing() {
             </Button>
           </div>
 
-          {/* Category Filter Tabs + Filter Toggle */}
+          {/* Shared-Element layoutId Category Filter Tabs + Filter Toggle */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Opportunity categories">
-              {(['All', 'Engineering', 'AI & Data', 'Internships'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  aria-selected={oppTab === tab}
-                  onClick={() => setOppTab(tab)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                    oppTab === tab
-                      ? 'bg-foreground text-background shadow-xs'
-                      : 'border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground'
-                  }`}
-                >
-                  {tab === 'All' ? 'All Roles' : tab}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Opportunity categories">
+              {(['All', 'Engineering', 'AI & Data', 'Internships'] as const).map((tab) => {
+                const active = oppTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setOppTab(tab)}
+                    className={`relative rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? 'text-background'
+                        : 'border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="opp-active-pill"
+                        transition={SPRING_SNAPPY}
+                        className="absolute inset-0 rounded-full bg-foreground shadow-xs"
+                      />
+                    )}
+                    <span className="relative z-10">{tab === 'All' ? 'All Roles' : tab}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <button
@@ -506,7 +566,9 @@ export default function Landing() {
               Complete our 4-step student onboarding in under 30 seconds — start logging daily sprints and shipping builds today.
             </p>
             <div className="flex flex-wrap gap-2 pt-2">
-              <Button className="flex-1 rounded-full" asChild><Link to="/signup"><Code2 className="size-4" /> Create Free Account</Link></Button>
+              <MagneticButton className="flex-1">
+                <Button className="w-full rounded-full" asChild><Link to="/signup"><Code2 className="size-4" /> Create Free Account</Link></Button>
+              </MagneticButton>
               <Button variant="outline" className="rounded-full" asChild><Link to="/login">Sign In</Link></Button>
             </div>
           </div>

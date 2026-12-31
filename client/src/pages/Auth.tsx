@@ -8,13 +8,13 @@ import {
 import { api, setToken } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LoadingButton } from '@/components/common';
 import GoogleAuthButton from '@/components/GoogleAuthButton';
+import { SPRING_SNAPPY } from '@/components/MotionPrimitives';
 import { COLLEGES, DEMO_EMAIL, DEMO_PASSWORD } from '@/data/catalog';
 import { useStore } from '@/store';
 
@@ -26,7 +26,13 @@ export default function Auth() {
   const [tab, setTab] = useState('login');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [shakeCount, setShakeCount] = useState(0);
   const [notice, setNotice] = useState('');
+
+  const triggerError = (msg: string) => {
+    setError(msg);
+    setShakeCount((c) => c + 1);
+  };
   const [login_, setLogin] = useState({ email: '', password: '' });
   const [mfaChallenge, setMfaChallenge] = useState<{ challengeId: string; email: string } | null>(null);
   const [mfaCode, setMfaCode] = useState('');
@@ -55,7 +61,7 @@ export default function Auth() {
       return;
     }
     if (r.ok) navigate('/');
-    else setError(r.error);
+    else triggerError(r.error);
   };
 
   const onVerifyMfa = async (e: React.FormEvent) => {
@@ -66,18 +72,18 @@ export default function Auth() {
     const r = await verifyMfaLogin(mfaChallenge.challengeId, mfaCode, mfaMethod);
     setLoading(false);
     if (r.ok) navigate('/');
-    else setError(r.error);
+    else triggerError(r.error);
   };
 
   const onRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (reg.password.length < 8) {
-      setError('Password must be at least 8 characters.');
+      triggerError('Password must be at least 8 characters.');
       return;
     }
     if (!/^\S+@\S+\.\S+$/.test(reg.email)) {
-      setError('Enter a valid email address.');
+      triggerError('Enter a valid email address.');
       return;
     }
     setLoading(true);
@@ -88,7 +94,7 @@ export default function Auth() {
       setLogin({ email: reg.email, password: '' });
       setTab('login');
     } else {
-      setError(r.error);
+      triggerError(r.error);
     }
   };
 
@@ -103,7 +109,7 @@ export default function Auth() {
       setDemoOtpHint(r.demoMode && r.demoOtp ? r.demoOtp : '');
       setNotice(`6-digit OTP sent to ${r.phone} (valid for 5 minutes).`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send OTP');
+      triggerError(err instanceof Error ? err.message : 'Failed to send OTP');
     } finally {
       setLoading(false);
     }
@@ -122,7 +128,7 @@ export default function Auth() {
       setToken(r.token);
       window.location.href = '/';
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'OTP verification failed');
+      triggerError(err instanceof Error ? err.message : 'OTP verification failed');
       setLoading(false);
     }
   };
@@ -195,13 +201,40 @@ export default function Auth() {
             <CardDescription>Log in with Email, Google, or 6-digit Phone OTP.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <Tabs value={tab} onValueChange={(v) => { setTab(v); setMfaChallenge(null); setError(''); setNotice(''); }}>
-              <TabsList className="grid w-full grid-cols-3 rounded-full">
-                <TabsTrigger value="login" className="rounded-full">Login</TabsTrigger>
-                <TabsTrigger value="phone" className="gap-1 rounded-full"><Phone className="size-3.5" /> Phone OTP</TabsTrigger>
-                <TabsTrigger value="register" className="rounded-full">Register</TabsTrigger>
-              </TabsList>
-            </Tabs>
+            {/* Shared-Element layoutId Spring-Morphing Auth Tabs */}
+            <div className="grid w-full grid-cols-3 rounded-full bg-muted p-1" role="tablist" aria-label="Authentication methods">
+              {([
+                { id: 'login', label: 'Login' },
+                { id: 'phone', label: 'Phone OTP', icon: Phone },
+                { id: 'register', label: 'Register' },
+              ] as const).map((item) => {
+                const active = tab === item.id;
+                const Icon = 'icon' in item ? item.icon : null;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => { setTab(item.id); setMfaChallenge(null); setError(''); setNotice(''); }}
+                    className={`relative inline-flex items-center justify-center gap-1 rounded-full py-1.5 text-xs font-semibold transition-colors ${
+                      active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="auth-tab-pill"
+                        transition={SPRING_SNAPPY}
+                        className="absolute inset-0 rounded-full bg-background shadow-xs"
+                      />
+                    )}
+                    <span className="relative z-10 inline-flex items-center gap-1">
+                      {Icon && <Icon className="size-3.5" />} {item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
             {notice && <Alert variant="success"><AlertDescription>{notice}</AlertDescription></Alert>}
 
@@ -242,7 +275,11 @@ export default function Auth() {
                         className="font-mono tracking-widest"
                       />
                     </Field>
-                    {error && <FieldError>{error}</FieldError>}
+                    {error && (
+                      <motion.div key={shakeCount} animate={{ x: [0, -6, 6, -4, 4, 0] }} transition={{ duration: 0.34 }}>
+                        <FieldError>{error}</FieldError>
+                      </motion.div>
+                    )}
                     <LoadingButton type="submit" loading={loading} className="rounded-full">
                       Verify &amp; Sign In <ArrowRight className="size-4" />
                     </LoadingButton>
@@ -273,7 +310,11 @@ export default function Auth() {
                             <Input id="l-pass" type="password" required autoComplete="current-password" value={login_.password} onChange={(e) => setLogin({ ...login_, password: e.target.value })} className="pl-9" />
                           </div>
                         </Field>
-                        {error && <FieldError>{error}</FieldError>}
+                        {error && (
+                      <motion.div key={shakeCount} animate={{ x: [0, -6, 6, -4, 4, 0] }} transition={{ duration: 0.34 }}>
+                        <FieldError>{error}</FieldError>
+                      </motion.div>
+                    )}
                         <LoadingButton type="submit" loading={loading} className="rounded-full">
                           Sign In <ArrowRight className="size-4" />
                         </LoadingButton>
@@ -319,7 +360,11 @@ export default function Auth() {
                             />
                           </div>
                         </Field>
-                        {error && <FieldError>{error}</FieldError>}
+                        {error && (
+                      <motion.div key={shakeCount} animate={{ x: [0, -6, 6, -4, 4, 0] }} transition={{ duration: 0.34 }}>
+                        <FieldError>{error}</FieldError>
+                      </motion.div>
+                    )}
                         <LoadingButton type="submit" loading={loading} className="rounded-full">
                           Send 6-Digit OTP <ArrowRight className="size-4" />
                         </LoadingButton>
@@ -349,7 +394,11 @@ export default function Auth() {
                             onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
                           />
                         </Field>
-                        {error && <FieldError>{error}</FieldError>}
+                        {error && (
+                      <motion.div key={shakeCount} animate={{ x: [0, -6, 6, -4, 4, 0] }} transition={{ duration: 0.34 }}>
+                        <FieldError>{error}</FieldError>
+                      </motion.div>
+                    )}
                         <LoadingButton type="submit" loading={loading} className="rounded-full">
                           Verify OTP &amp; Sign In <ArrowRight className="size-4" />
                         </LoadingButton>
@@ -395,7 +444,11 @@ export default function Auth() {
                           <SelectContent>{COLLEGES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                         </Select>
                       </Field>
-                      {error && <FieldError>{error}</FieldError>}
+                      {error && (
+                      <motion.div key={shakeCount} animate={{ x: [0, -6, 6, -4, 4, 0] }} transition={{ duration: 0.34 }}>
+                        <FieldError>{error}</FieldError>
+                      </motion.div>
+                    )}
                       <LoadingButton type="submit" loading={loading} className="rounded-full">
                         Create account <ArrowRight className="size-4" />
                       </LoadingButton>

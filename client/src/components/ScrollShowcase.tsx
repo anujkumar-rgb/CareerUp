@@ -4,12 +4,13 @@
 // 3) Interactive Architectural Career Tower Explorer (EVARA): Day / Night / Aerial views, hoverable floors, linked unit availability table & CTA panel
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useScroll, useTransform } from 'motion/react';
+import { motion, useScroll, useSpring, useTransform } from 'motion/react';
 import {
   ArrowRight, Award, CheckCircle2, Code2, Compass, Eye, Layers, Moon, Sparkles, Sun, Zap,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { SPRING_SNAPPY, SPRING_WEIGHTED } from '@/components/MotionPrimitives';
 
 interface TowerUnit {
   code: string;
@@ -91,13 +92,18 @@ export default function ScrollShowcase({ signedIn = false }: { signedIn?: boolea
     target: portalRef,
     offset: ['start end', 'end start'],
   });
+  const smoothScroll = useSpring(scrollYProgress, SPRING_WEIGHTED);
 
-  // Scroll-driven parallax + Day-to-Night background interpolation (raasta / EAGLE / SERPENT)
-  const portalScale = useTransform(scrollYProgress, [0.08, 0.52], [0.86, 1.04]);
-  const portalRadius = useTransform(scrollYProgress, [0.08, 0.52], ['140px 140px 24px 24px', '28px 28px 28px 28px']);
-  const leftX = useTransform(scrollYProgress, [0.08, 0.52], [18, -14]);
-  const rightX = useTransform(scrollYProgress, [0.08, 0.52], [-18, 14]);
-  const nightOverlayOpacity = useTransform(scrollYProgress, [0.18, 0.62], [0, 0.94]);
+  // Spring-weighted parallax, inset-to-full-bleed clip-path frame & Day-to-Night interpolation
+  const portalScale = useTransform(smoothScroll, [0.08, 0.52], [0.88, 1.04]);
+  const portalClip = useTransform(
+    smoothScroll,
+    [0.08, 0.52],
+    ['inset(6% 8% 6% 8% round 140px 140px 24px 24px)', 'inset(0% 0% 0% 0% round 28px)'],
+  );
+  const leftX = useTransform(smoothScroll, [0.08, 0.52], [18, -14]);
+  const rightX = useTransform(smoothScroll, [0.08, 0.52], [-18, 14]);
+  const nightOverlayOpacity = useTransform(smoothScroll, [0.18, 0.62], [0, 0.94]);
 
   const [morphPct, setMorphPct] = useState(64);
   const [floorIdx, setFloorIdx] = useState(1);
@@ -162,10 +168,10 @@ export default function ScrollShowcase({ signedIn = false }: { signedIn?: boolea
               </h2>
             </motion.div>
 
-            {/* Overlapping Parallax Centerpiece Portal */}
+            {/* Overlapping Parallax Centerpiece Portal with scroll-linked clip-path expansion */}
             <motion.div
-              style={{ scale: portalScale, borderRadius: portalRadius }}
-              className="relative mx-auto flex h-80 w-full max-w-[340px] flex-col items-center justify-between overflow-hidden border border-white/25 p-5 text-center text-white shadow-2xl"
+              style={{ scale: portalScale, clipPath: portalClip }}
+              className="relative mx-auto flex h-80 w-full max-w-[340px] flex-col items-center justify-between overflow-hidden rounded-[28px] border border-white/25 p-5 text-center text-white shadow-2xl will-change-transform"
             >
               <img
                 src="/showcase/launch-dark.jpg"
@@ -306,27 +312,39 @@ export default function ScrollShowcase({ signedIn = false }: { signedIn?: boolea
             </h2>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-full border border-current/15 p-1">
+          <div className="flex items-center gap-1 rounded-full border border-current/15 p-1">
             {([
               { id: 'day', label: 'Day', icon: Sun },
               { id: 'night', label: 'Night', icon: Moon },
               { id: 'aerial', label: 'Aerial', icon: Eye },
-            ] as const).map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => setTowerView(mode.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                  towerView === mode.id
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : isDarkTower
-                      ? 'text-slate-300 hover:bg-white/10'
-                      : 'text-slate-600 hover:bg-black/5'
-                }`}
-              >
-                <mode.icon className="size-3.5" /> {mode.label}
-              </button>
-            ))}
+            ] as const).map((mode) => {
+              const active = towerView === mode.id;
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => setTowerView(mode.id)}
+                  className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'text-primary-foreground'
+                      : isDarkTower
+                        ? 'text-slate-300 hover:text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="tower-view-pill"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-full bg-primary shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10 inline-flex items-center gap-1.5">
+                    <mode.icon className="size-3.5" /> {mode.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

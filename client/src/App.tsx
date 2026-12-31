@@ -1,11 +1,12 @@
 // Route table. Every screen except login sits inside the shared AppShell (top bar + sidebar).
 import { Component, type ErrorInfo, type ReactNode, lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { StoreProvider, useStore } from '@/store';
 import { ToastProvider, useToast } from '@/components/ui/toaster';
 import { AppShell } from '@/components/layout/AppShell';
 import { Skeleton } from '@/components/ui/skeleton';
 import WaterDropOverlay from '@/components/WaterDropOverlay';
+import { RouteCurtain } from '@/components/MotionPrimitives';
 import Auth from '@/pages/Auth';
 import Signup from '@/pages/Signup';
 import Landing from '@/pages/Landing';
@@ -117,6 +118,17 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: bo
   }
 }
 
+function RouteTransitionLayer() {
+  const { pathname } = useLocation();
+  // Keep curtain strictly to major route changes (auth / landing / dashboard entry)
+  const bucket = pathname.startsWith('/login') || pathname.startsWith('/signup')
+    ? pathname
+    : pathname === '/welcome' || pathname === '/home'
+      ? '/welcome'
+      : '/app';
+  return <RouteCurtain routeKey={bucket} />;
+}
+
 export default function App() {
   return (
     <AppErrorBoundary>
@@ -125,6 +137,7 @@ export default function App() {
         <ApiErrorToasts />
         <WaterDropOverlay />
         <BrowserRouter>
+          <RouteTransitionLayer />
           <Suspense fallback={<div className="p-6"><Loading /></div>}>
             <Routes>
               <Route path="/welcome" element={<Landing />} />
