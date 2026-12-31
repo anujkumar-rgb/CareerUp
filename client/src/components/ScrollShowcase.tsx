@@ -3,7 +3,7 @@
 // 2) Deep-emerald "IMAGINE" Blueprint-to-Production Interactive Morph Section
 import { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';
-import { Award, CheckCircle2, Code2, Layers, Moon, Rocket, Sparkles, Sun } from 'lucide-react';
+import { Award, CheckCircle2, Code2, Layers, Moon, Sparkles, Sun } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -47,20 +47,21 @@ export default function ScrollShowcase() {
 
           <motion.div
             style={{ scale: portalScale, borderRadius: portalRadius }}
-            className="careerup-hero relative mx-auto flex h-72 w-full max-w-[320px] flex-col items-center justify-between overflow-hidden border border-white/25 p-5 text-center text-white shadow-2xl"
+            className="relative mx-auto flex h-72 w-full max-w-[340px] flex-col items-center justify-between overflow-hidden border border-white/25 p-5 text-center text-white shadow-2xl"
           >
-            <span className="rounded-full border border-white/25 bg-black/25 px-3 py-1 font-mono text-[10px] tracking-widest uppercase backdrop-blur-xs">
+            <img
+              src="/showcase/launch-dark.jpg"
+              alt="CareerUp Launchpad — Launch Your Career Higher"
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-slate-950/50" />
+            <span className="relative z-10 rounded-full border border-white/25 bg-black/45 px-3 py-1 font-mono text-[10px] tracking-widest uppercase backdrop-blur-xs">
               Scroll Portal · CareerUp
             </span>
-            <div className="flex flex-col items-center gap-2">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-xs">
-                <Rocket className="size-6 text-amber-300" />
-              </span>
-              <p className="font-serif text-xl font-semibold">From Campus to Offer</p>
-              <p className="text-xs text-white/85">83+ Videos · 14 Mock Exams · Verified QR Certificates</p>
-            </div>
-            <div className="flex items-center gap-2 font-mono text-[10px] text-emerald-200">
-              <span className="size-1.5 animate-pulse rounded-full bg-emerald-300" /> LIVE MERN ARCHITECTURE
+            <div className="relative z-10 flex flex-col items-center gap-1">
+              <p className="font-serif text-xl font-semibold drop-shadow">From Campus to Offer</p>
+              <p className="text-[11px] text-white/90">83+ Videos · 14 Mock Exams · QR Certificates</p>
             </div>
           </motion.div>
 
@@ -138,28 +139,20 @@ export default function ScrollShowcase() {
               </div>
             </div>
 
-            {/* Layer 2: Clipped Full-Color Production Build Revealed by Slider */}
+            {/* Layer 2: Clipped Full-Color Production Visual Revealed by Slider */}
             <div
               style={{ clipPath: `inset(0 ${100 - morphPct}% 0 0)` }}
-              className="absolute inset-0 flex flex-col justify-between bg-gradient-to-br from-emerald-600 via-teal-700 to-slate-900 p-5 text-white transition-[clip-path] duration-75"
+              className="absolute inset-0 transition-[clip-path] duration-75"
             >
-              <div className="flex items-center justify-between border-b border-white/20 pb-2">
-                <span className="inline-flex items-center gap-1.5 font-semibold"><Rocket className="size-4 text-amber-300" /> CareerUp Live Production</span>
-                <Badge className="bg-amber-400 text-slate-950">VERIFIED</Badge>
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl border border-white/20 bg-white/10 p-3 backdrop-blur-xs">
-                  <p className="text-[10px] text-amber-200 uppercase">Verified Credential</p>
-                  <p className="mt-1 flex items-center gap-1 font-bold"><Award className="size-3.5 text-amber-300" /> JWS-HS256 QR</p>
-                </div>
-                <div className="rounded-xl border border-white/20 bg-white/10 p-3 backdrop-blur-xs">
-                  <p className="text-[10px] text-emerald-200 uppercase">CI/CD &amp; Tests</p>
-                  <p className="mt-1 flex items-center gap-1 font-bold"><CheckCircle2 className="size-3.5 text-emerald-300" /> 20/20 Passing</p>
-                </div>
-              </div>
-              <div className="flex items-center justify-between border-t border-white/20 pt-2 font-mono text-[10px] text-emerald-100">
-                <span>TLS 1.3 · SAFELINE WAF · p95 &lt;500ms</span>
-                <span className="text-amber-300">LIVE ON VERCEL</span>
+              <img
+                src="/showcase/hero-light.jpg"
+                alt="CareerUp Launchpad — Learn, Build, Grow"
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-slate-950/90 to-transparent px-4 py-3 font-mono text-[10px] text-white">
+                <span className="inline-flex items-center gap-1"><Award className="size-3.5 text-amber-300" /> JWS-HS256 QR</span>
+                <span className="inline-flex items-center gap-1 text-emerald-300"><CheckCircle2 className="size-3.5" /> 20/20 CI PASSING</span>
               </div>
             </div>
 
@@ -220,22 +213,31 @@ export default function ScrollShowcase() {
           </div>
 
           <div
-            className={`flex flex-col gap-4 rounded-2xl border p-6 transition-all ${
+            className={`flex flex-col gap-4 overflow-hidden rounded-2xl border transition-all ${
               nightView ? 'border-slate-800 bg-slate-900/80' : 'border-stone-200 bg-white shadow-xs'
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="relative h-44 w-full overflow-hidden">
+              <img
+                src={nightView ? '/showcase/global-domains.jpg' : '/showcase/campus-collab.jpg'}
+                alt={nightView ? 'Global Multi-Domain Career Network' : 'Campus Students Collaborating'}
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+              <Badge className="absolute right-3 bottom-3 font-mono text-xs">{activeFloor.ctc}</Badge>
+            </div>
+            <div className="flex flex-col gap-3 px-6 pb-6">
               <h3 className="text-xl font-bold">{activeFloor.title}</h3>
-              <Badge variant="default" className="font-mono text-xs">{activeFloor.ctc}</Badge>
+              <div className="flex flex-wrap gap-1.5">
+                {activeFloor.skills.map((s) => (
+                  <Badge key={s} variant={nightView ? 'secondary' : 'outline'} className="font-mono text-[11px]">{s}</Badge>
+                ))}
+              </div>
+              <p className={`text-sm ${nightView ? 'text-slate-300' : 'text-slate-600'}`}>
+                <strong>Required Proof-of-Work:</strong> {activeFloor.proof}
+              </p>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {activeFloor.skills.map((s) => (
-                <Badge key={s} variant={nightView ? 'secondary' : 'outline'} className="font-mono text-[11px]">{s}</Badge>
-              ))}
-            </div>
-            <p className={`text-sm ${nightView ? 'text-slate-300' : 'text-slate-600'}`}>
-              <strong>Required Proof-of-Work:</strong> {activeFloor.proof}
-            </p>
           </div>
         </div>
       </section>
