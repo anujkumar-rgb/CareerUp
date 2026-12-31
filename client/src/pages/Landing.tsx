@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowDown, ArrowRight, BadgeCheck, BarChart3, BookMarked, Building2, Code2, Compass,
-  Cpu, Filter, Flame, Globe2, Moon, Rocket, ShieldCheck, Sparkles, Sun, Swords, Terminal, Wifi, X,
+  Cpu, Droplets, Filter, Flame, Globe2, Moon, Rocket, ShieldCheck, Sparkles, Sun, Swords, Terminal, Wifi, X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +15,7 @@ import { CompanyLogo } from '@/components/common';
 import ScrollShowcase from '@/components/ScrollShowcase';
 import FannedCardArc from '@/components/FannedCardArc';
 import TiltCard from '@/components/TiltCard';
+import { isWaterDropEnabled, setWaterDropEnabled } from '@/components/WaterDropOverlay';
 import { COLLEGES, COMPANIES, COURSES, HACKATHONS, INTERNSHIPS, JOBS, ROLES } from '@/data/catalog';
 import { useStore } from '@/store';
 
@@ -85,6 +86,13 @@ export default function Landing() {
   const [oppTab, setOppTab] = useState<OppCategory>('All');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [showFloatingStatus, setShowFloatingStatus] = useState(true);
+  const [waterDropsOn, setWaterDropsOn] = useState<boolean>(() => isWaterDropEnabled());
+
+  const toggleWaterDrops = () => {
+    const next = !waterDropsOn;
+    setWaterDropsOn(next);
+    setWaterDropEnabled(next);
+  };
 
   const featuredCompanies = COMPANIES.slice(0, 12);
 
@@ -150,7 +158,18 @@ export default function Landing() {
             <a href="#stack" className="transition hover:text-foreground">Architecture</a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleWaterDrops}
+              aria-label={waterDropsOn ? 'Disable water drop ripple effect' : 'Enable water drop ripple effect'}
+              aria-pressed={waterDropsOn}
+              title={waterDropsOn ? 'Water Drop Effect: ON' : 'Water Drop Effect: OFF'}
+              className={`rounded-full ${waterDropsOn ? 'text-primary' : 'text-muted-foreground opacity-60'}`}
+            >
+              <Droplets className="size-4" />
+            </Button>
             <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme" className="rounded-full">
               {state.theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
             </Button>

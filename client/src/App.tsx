@@ -5,6 +5,7 @@ import { StoreProvider, useStore } from '@/store';
 import { ToastProvider, useToast } from '@/components/ui/toaster';
 import { AppShell } from '@/components/layout/AppShell';
 import { Skeleton } from '@/components/ui/skeleton';
+import WaterDropOverlay from '@/components/WaterDropOverlay';
 import Auth from '@/pages/Auth';
 import Signup from '@/pages/Signup';
 import Landing from '@/pages/Landing';
@@ -122,6 +123,7 @@ export default function App() {
     <StoreProvider>
       <ToastProvider>
         <ApiErrorToasts />
+        <WaterDropOverlay />
         <BrowserRouter>
           <Suspense fallback={<div className="p-6"><Loading /></div>}>
             <Routes>
