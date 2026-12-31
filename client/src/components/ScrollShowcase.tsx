@@ -103,7 +103,9 @@ export default function ScrollShowcase({ signedIn = false }: { signedIn?: boolea
   );
   const leftX = useTransform(smoothScroll, [0.08, 0.52], [18, -14]);
   const rightX = useTransform(smoothScroll, [0.08, 0.52], [-18, 14]);
-  const nightOverlayOpacity = useTransform(smoothScroll, [0.18, 0.62], [0, 0.94]);
+  // True Day -> Warm Golden-Hour Sunset -> Obsidian Night transition (#7 Sunset scroll)
+  const sunsetOverlayOpacity = useTransform(smoothScroll, [0.12, 0.36, 0.58], [0, 0.88, 0]);
+  const nightOverlayOpacity = useTransform(smoothScroll, [0.34, 0.68], [0, 0.95]);
 
   const [morphPct, setMorphPct] = useState(64);
   const [floorIdx, setFloorIdx] = useState(1);
@@ -134,7 +136,12 @@ export default function ScrollShowcase({ signedIn = false }: { signedIn?: boolea
         ref={portalRef}
         className="relative overflow-hidden rounded-3xl border bg-[#f5f2eb] px-6 py-12 text-slate-900 shadow-lg md:px-10 md:py-16"
       >
-        {/* Smooth scroll-driven night overlay (transitions day -> obsidian night on scroll) */}
+        {/* Smooth scroll-driven Sunset -> Night gradient overlays (Day -> Golden Sunset -> Obsidian Night) */}
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: sunsetOverlayOpacity }}
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#fdba74] via-[#fb923c] to-[#7c2d12]"
+        />
         <motion.div
           aria-hidden="true"
           style={{ opacity: nightOverlayOpacity }}
@@ -143,8 +150,8 @@ export default function ScrollShowcase({ signedIn = false }: { signedIn?: boolea
 
         <div className="relative z-10 mx-auto flex max-w-5xl flex-col gap-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[10px] tracking-[0.2em] text-emerald-600 uppercase backdrop-blur-xs dark:text-emerald-400">
-              <Sparkles className="size-3" /> Scroll Day-to-Night Transition
+            <span className="inline-flex items-center gap-2 rounded-full border border-amber-500/35 bg-amber-500/15 px-3 py-1 font-mono text-[10px] tracking-[0.2em] text-amber-700 uppercase backdrop-blur-xs dark:text-amber-300">
+              <Sparkles className="size-3" /> Sunset Scroll · Day → Sunset → Night
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <div className="ambient-glass flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[11px] text-white">

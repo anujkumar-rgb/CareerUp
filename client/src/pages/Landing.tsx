@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/react';
 import {
   ArrowDown, ArrowRight, BadgeCheck, BarChart3, BookMarked, Building2, Code2, Compass,
-  Cpu, Droplets, Filter, Flame, Globe2, Moon, Rocket, ShieldCheck, Sparkles, Sun, Swords, Terminal, Wifi, X,
+  Cpu, Droplets, Filter, Flame, Flashlight, Globe2, Moon, Rocket, ShieldCheck, Sparkles, Sun, Swords, Terminal, Wifi, X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +14,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { CompanyLogo } from '@/components/common';
 import ScrollShowcase from '@/components/ScrollShowcase';
 import FannedCardArc from '@/components/FannedCardArc';
+import InteractiveEffectsShowcase from '@/components/InteractiveEffectsShowcase';
+import FlashlightOverlay from '@/components/FlashlightOverlay';
 import TiltCard from '@/components/TiltCard';
 import { PinnedHorizontalRail, ScrollStoryProgress } from '@/components/PinnedHorizontalRail';
 import { LUXURY_EASE, MagneticButton, MaskReveal, ScrollGradientText, SPRING_SNAPPY } from '@/components/MotionPrimitives';
@@ -89,6 +91,7 @@ export default function Landing() {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [showFloatingStatus, setShowFloatingStatus] = useState(true);
   const [waterDropsOn, setWaterDropsOn] = useState<boolean>(() => isWaterDropEnabled());
+  const [flashlightOn, setFlashlightOn] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
   const [headerCompact, setHeaderCompact] = useState(false);
   const { scrollY } = useScroll();
@@ -156,13 +159,14 @@ export default function Landing() {
   return (
     <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       <ScrollStoryProgress />
+      <FlashlightOverlay active={flashlightOn} onExit={() => setFlashlightOn(false)} />
 
-      {/* Smart Sticky Public Navbar (compacts on scroll, hides on scroll down, springs back on scroll up) */}
+      {/* Smart Sticky Liquid Glass Navbar (compacts on scroll, hides on scroll down, springs back on scroll up) */}
       <motion.header
         animate={{ y: headerHidden ? '-100%' : '0%' }}
         transition={{ duration: 0.28, ease: LUXURY_EASE }}
-        className={`sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md transition-shadow ${
-          headerCompact ? 'shadow-xs' : ''
+        className={`sticky top-0 z-50 border-b border-border/70 transition-shadow ${
+          headerCompact ? 'liquid-glass shadow-sm' : 'bg-background/85 backdrop-blur-md'
         }`}
       >
         <div className={`mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 transition-[height] duration-200 md:px-6 ${headerCompact ? 'h-14' : 'h-16'}`}>
@@ -178,11 +182,23 @@ export default function Landing() {
 
           <nav className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex" aria-label="Landing">
             <a href="#features" className="transition hover:text-foreground">Features</a>
+            <a href="#effects-lab" className="transition hover:text-foreground">Effects</a>
             <a href="#opportunities" className="transition hover:text-foreground">Opportunities</a>
             <a href="#stack" className="transition hover:text-foreground">Architecture</a>
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setFlashlightOn((v) => !v)}
+              aria-label={flashlightOn ? 'Disable flashlight mode' : 'Enable flashlight mode'}
+              aria-pressed={flashlightOn}
+              title={flashlightOn ? 'Flashlight Mode: ON (Esc to exit)' : 'Flashlight Mode'}
+              className={`hidden rounded-full sm:inline-flex ${flashlightOn ? 'bg-amber-400/20 text-amber-500' : 'text-muted-foreground'}`}
+            >
+              <Flashlight className="size-4" />
+            </Button>
             <Button
               variant="ghost"
               size="icon"
@@ -392,6 +408,12 @@ export default function Landing() {
         <div id="deck">
           <FannedCardArc signedIn={Boolean(me)} />
         </div>
+
+        {/* 10-Effect Interactive Studio (Glass Shatter, Silk Page, Tactile Paper Book Flip, Pour Scroll, Photo Trail, Follow Text, Liquid Glass, Flashlight) */}
+        <InteractiveEffectsShowcase
+          flashlightOn={flashlightOn}
+          onToggleFlashlight={() => setFlashlightOn((v) => !v)}
+        />
 
         {/* Signature Features Grid with Cursor-Tracking 3D Tilt + Directional Glowing Borders */}
         <section id="features" className="flex flex-col gap-6">
