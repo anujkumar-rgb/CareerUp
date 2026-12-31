@@ -300,6 +300,25 @@
   .animate-radar-sweep {
     animation: careerup-radar-sweep 11s linear infinite;
   }
+
+  .xp-pill-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .xp-pill-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-130%);
+    background: linear-gradient(
+      105deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.45) 50%,
+      transparent 80%
+    );
+    animation: careerup-shimmer 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
 }
 
 @supports not (scrollbar-color: auto) {

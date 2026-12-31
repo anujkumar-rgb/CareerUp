@@ -1,7 +1,7 @@
 // Reusable CareerPilot Student Agent Chat UI (used on /agent and inside the global floating copilot drawer).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Bot, Cpu, Database, Loader2, Send, Sparkles, Trash2, Zap } from 'lucide-react';
+import { ArrowRight, Bot, Cpu, Database, Loader2, Send, Sparkles, Trash2, X, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -49,7 +49,7 @@ function RichAgentText({ text }: { text: string }) {
   );
 }
 
-export default function AgentChat({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
+export default function AgentChat({ compact = false, onNavigate, onClose }: { compact?: boolean; onNavigate?: () => void; onClose?: () => void }) {
   const { me, state, askAgent, clearAgentHistory } = useStore();
   const navigate = useNavigate();
   const toast = useToast();
@@ -92,11 +92,18 @@ export default function AgentChat({ compact = false, onNavigate }: { compact?: b
             <p className="text-[11px] text-muted-foreground">Reads & acts on your live MongoDB skills, jobs & playbooks</p>
           </div>
         </div>
-        {messages.length > 0 && (
-          <Button size="icon" variant="ghost" className="size-8" aria-label="Clear agent chat" title="Clear chat" onClick={() => { clearAgentHistory(); toast('Chat cleared'); }}>
-            <Trash2 className="size-4" />
-          </Button>
-        )}
+        <div className="flex shrink-0 items-center gap-1">
+          {messages.length > 0 && (
+            <Button size="icon" variant="ghost" className="size-8" aria-label="Clear agent chat" title="Clear chat" onClick={() => { clearAgentHistory(); toast('Chat cleared'); }}>
+              <Trash2 className="size-4" />
+            </Button>
+          )}
+          {onClose && (
+            <Button size="icon" variant="ghost" className="size-8 rounded-full" aria-label="Close CareerPilot chat" title="Close" onClick={onClose}>
+              <X className="size-4" />
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Messages Feed */}

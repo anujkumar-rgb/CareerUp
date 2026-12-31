@@ -3,21 +3,19 @@
 // ambient-lit layered glass card, plus Skill Domain Radar and Application Funnel.
 import { useMemo, useState } from 'react';
 import {
-  Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis,
 } from 'recharts';
 import { ArrowDownRight, ArrowUpRight, BarChart3 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import SkillDomainRadar from '@/components/SkillDomainRadar';
+import ApplicationFunnelChart from '@/components/ApplicationFunnelChart';
 import { useStore } from '@/store';
-import type { AccentTheme, AppStatus } from '@/data/types';
+import type { AccentTheme } from '@/data/types';
 
 const STROKE_BY_ACCENT: Record<AccentTheme, string> = {
   emerald: '#10b981',
   violet: '#8b5cf6',
   coral: '#f97316',
 };
-
-const PIPELINE: AppStatus[] = ['Saved', 'Applied', 'Interview', 'Offer', 'Rejected'];
 
 const FOCUS_COLORS: Record<string, string> = {
   'Project Build': '#34d399',
@@ -34,7 +32,7 @@ const dayIsoOffset = (daysAgo: number) => {
 };
 
 export default function AnalyticsCharts() {
-  const { me, state, accent, myApplications, userPoints } = useStore();
+  const { me, state, accent, userPoints } = useStore();
   const color = STROKE_BY_ACCENT[accent];
 
   const mySprints = useMemo(
@@ -112,11 +110,6 @@ export default function AnalyticsCharts() {
       { name: 'Mock Prep', mins: 0, pct: 0, dot: FOCUS_COLORS['Mock Prep'] },
     ];
   }, [mySprints, sprintData, color]);
-
-  const funnelData = useMemo(
-    () => PIPELINE.map((stage) => ({ stage, count: myApplications.filter((a) => a.status === stage).length })),
-    [myApplications],
-  );
 
   const xpTotal = me ? userPoints(me.id) : 0;
 
@@ -223,24 +216,7 @@ export default function AnalyticsCharts() {
       {/* Supporting Telemetry Cards */}
       <div className="grid gap-4 lg:grid-cols-2">
         <SkillDomainRadar />
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Application Funnel</CardTitle>
-            <CardDescription>Current pipeline stage distribution</CardDescription>
-          </CardHeader>
-          <CardContent className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={funnelData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-                <XAxis dataKey="stage" tick={{ fontSize: 11 }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                <Tooltip contentStyle={{ borderRadius: 10, fontSize: 12 }} />
-                <Bar dataKey="count" name="Applications" fill="#f59e0b" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+        <ApplicationFunnelChart />
       </div>
     </section>
   );

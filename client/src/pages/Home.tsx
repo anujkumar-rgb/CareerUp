@@ -2,8 +2,9 @@
 // live campus pulse, open mock interview slots, trending student ships, and matched opportunities.
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import {
-  ArrowRight, BookMarked, CheckCircle2, Flame, MessageSquare, Rocket, Swords, Target, Trophy, Zap,
+  ArrowRight, BookMarked, CheckCircle2, Flame, MessageSquare, Rocket, RotateCcw, Swords, Target, Trophy, Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CompanyLogo, UserAvatar, UserLink } from '@/components/common';
 import ActivityHeatmap from '@/components/ActivityHeatmap';
 import { ApplyButton, MatchBadge } from '@/components/listings';
+import { CheckmarkDraw, LUXURY_EASE } from '@/components/MotionPrimitives';
 import { useToast } from '@/components/ui/toaster';
 import { ROLES } from '@/data/catalog';
 import { careerLevel, rankListings, skillGap, strengthScore } from '@/lib/rules';
@@ -44,6 +46,9 @@ export default function Home() {
   const [focus, setFocus] = useState<SprintFocus>(existingToday?.focus ?? 'Project Build');
   const [minutes, setMinutes] = useState(String(existingToday?.minutes ?? 45));
   const [note, setNote] = useState(existingToday?.note ?? '');
+  const [completingQuest, setCompletingQuest] = useState<string | null>(null);
+  const [dismissedQuests, setDismissedQuests] = useState<string[]>([]);
+  const [bonusXp, setBonusXp] = useState(0);
 
   const targetRoleName = me?.targetRole || ROLES[0]?.name || 'Full Stack Intern';
   const targetRole = ROLES.find((r) => r.name === targetRoleName) ?? ROLES[0];
@@ -91,14 +96,26 @@ export default function Home() {
   const firstName = me?.name.split(' ')[0] ?? 'Builder';
   const pipelineActive = myApplications.filter((a) => a.status !== 'Rejected').length;
 
-  const quests = [
-    !existingToday && { label: 'Check in your Daily Career Sprint', xp: '+4 XP', to: '#sprint-box' },
-    gap.missing[0] && { label: `Close your ${targetRoleName} gap: learn ${gap.missing[0]}`, xp: '+5 XP', to: '/skill-gap' },
-    openMocks.length > 0 && { label: `Book a 1-on-1 ${openMocks[0].topic} mock`, xp: '+8 XP', to: '/arena' },
+  const allQuests = [
+    !existingToday && { id: 'sprint', label: 'Check in your Daily Career Sprint', xp: '+4 XP', xpNum: 4, to: '#sprint-box' },
+    gap.missing[0] && { id: 'gap', label: `Close your ${targetRoleName} gap: learn ${gap.missing[0]}`, xp: '+5 XP', xpNum: 5, to: '/skill-gap' },
+    openMocks.length > 0 && { id: 'mock', label: `Book a 1-on-1 ${openMocks[0].topic} mock`, xp: '+8 XP', xpNum: 8, to: '/arena' },
     state.launches.every((l) => l.author !== me?.id)
-      ? { label: 'Ship your first build on Launchpad', xp: '+12 XP', to: '/launchpad' }
-      : { label: 'Review a peer build on Ship Launchpad', xp: 'Community', to: '/launchpad' },
-  ].filter(Boolean) as { label: string; xp: string; to: string }[];
+      ? { id: 'ship', label: 'Ship your first build on Launchpad', xp: '+12 XP', xpNum: 12, to: '/launchpad' }
+      : { id: 'review', label: 'Review a peer build on Ship Launchpad', xp: '+6 XP', xpNum: 6, to: '/launchpad' },
+  ].filter(Boolean) as { id: string; label: string; xp: string; xpNum: number; to: string }[];
+
+  const visibleQuests = allQuests.filter((q) => !dismissedQuests.includes(q.id));
+
+  const completeQuest = (q: { id: string; label: string; xp: string; xpNum: number }) => {
+    if (completingQuest) return;
+    setCompletingQuest(q.id);
+    setBonusXp((x) => x + q.xpNum);
+    window.setTimeout(() => {
+      setDismissedQuests((prev) => [...prev, q.id]);
+      setCompletingQuest(null);
+    }, 680);
+  };
 
   const submitSprint = (e: React.FormEvent) => {
     e.preventDefault();
@@ -294,29 +311,120 @@ export default function Home() {
       {/* Next Quests + Open Mock Interview Slots */}
       <section className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base"><Trophy className="size-4 text-warning" /> Next Quests</CardTitle>
-            <CardDescription>Quick actions to level up faster</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            {quests.map((q) => (
-              q.to.startsWith('#') ? (
-                <a key={q.label} href={q.to} className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm transition hover:bg-accent">
-                  <span className="font-medium">{q.label}</span>
-                  <Badge variant="secondary">{q.xp}</Badge>
-                </a>
-              ) : (
-                <Link key={q.label} to={q.to} className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm transition hover:bg-accent">
-                  <span className="font-medium">{q.label}</span>
-                  <Badge variant="secondary">{q.xp}</Badge>
-                </Link>
-              )
-            ))}
-            <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
-              <span>Level {lvl.level} progress</span>
-              <span>{lvl.progress}% toward next level</span>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base"><Trophy className="size-4 text-warning" /> Next Quests</CardTitle>
+              <CardDescription>Click a quest to check it off and claim XP</CardDescription>
             </div>
-            <Progress value={lvl.progress} className="h-2" />
+            {dismissedQuests.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 gap-1 px-2 text-xs text-muted-foreground"
+                onClick={() => { setDismissedQuests([]); setBonusXp(0); }}
+              >
+                <RotateCcw className="size-3" /> Reset
+              </Button>
+            )}
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2.5">
+            <AnimatePresence mode="popLayout">
+              {visibleQuests.map((q) => {
+                const isDone = completingQuest === q.id;
+                return (
+                  <motion.div
+                    key={q.id}
+                    layout
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, x: 24, transition: { duration: 0.22, ease: LUXURY_EASE } }}
+                    whileHover={{ scale: 1.008 }}
+                    whileTap={{ scale: 0.992 }}
+                    onClick={() => completeQuest(q)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); completeQuest(q); } }}
+                    aria-label={`Complete quest: ${q.label} (${q.xp})`}
+                    className={cn(
+                      'relative flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 text-sm transition-colors',
+                      isDone
+                        ? 'border-emerald-500/50 bg-emerald-500/10'
+                        : 'hover:border-primary/45 hover:bg-accent/60',
+                    )}
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <span
+                        className={cn(
+                          'flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors',
+                          isDone ? 'border-emerald-500 text-emerald-500' : 'border-muted-foreground/35',
+                        )}
+                      >
+                        {isDone && <CheckmarkDraw className="size-5 text-emerald-500" />}
+                      </span>
+                      <span
+                        className={cn(
+                          'truncate font-medium transition-all duration-200',
+                          isDone && 'text-muted-foreground line-through opacity-75',
+                        )}
+                      >
+                        {q.label}
+                      </span>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Badge variant="secondary" className="xp-pill-shimmer font-mono text-[11px] font-semibold text-primary">
+                        {q.xp}
+                      </Badge>
+                      {q.to.startsWith('#') ? (
+                        <a
+                          href={q.to}
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={`Open ${q.label}`}
+                          className="rounded-md p-1 text-muted-foreground transition hover:bg-background hover:text-foreground"
+                        >
+                          <ArrowRight className="size-3.5" />
+                        </a>
+                      ) : (
+                        <Link
+                          to={q.to}
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={`Open ${q.label}`}
+                          className="rounded-md p-1 text-muted-foreground transition hover:bg-background hover:text-foreground"
+                        >
+                          <ArrowRight className="size-3.5" />
+                        </Link>
+                      )}
+                    </div>
+
+                    {/* Floating +XP Burst Rising Toward Profile Level */}
+                    {isDone && (
+                      <motion.span
+                        initial={{ opacity: 1, y: 0, scale: 0.9 }}
+                        animate={{ opacity: 0, y: -32, scale: 1.18 }}
+                        transition={{ duration: 0.62, ease: LUXURY_EASE }}
+                        className="pointer-events-none absolute right-10 z-20 font-mono text-xs font-extrabold text-emerald-500"
+                      >
+                        {q.xp}!
+                      </motion.span>
+                    )}
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+
+            {visibleQuests.length === 0 && (
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                <CheckmarkDraw className="size-5 shrink-0 text-emerald-500" />
+                <span>All daily quests cleared (+{bonusXp} XP claimed today)!</span>
+              </div>
+            )}
+
+            <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
+              <span>Level {lvl.level} progress {bonusXp > 0 && <strong className="text-emerald-500">(+{bonusXp} XP)</strong>}</span>
+              <span>{Math.min(100, lvl.progress + bonusXp)}% toward next level</span>
+            </div>
+            <Progress value={Math.min(100, lvl.progress + bonusXp)} className="h-2" />
           </CardContent>
         </Card>
 

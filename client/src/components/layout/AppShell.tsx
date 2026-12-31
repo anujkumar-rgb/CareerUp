@@ -1,7 +1,7 @@
 // CareerUp AppShell: distinctive Emerald Launch brand bar, live Streak & XP pill, accent switcher, and Launchpad-first sidebar.
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Bell, Bot, Flame, LogOut, Menu, Moon, Rocket, Search, Sparkles, Sun, UserPlus, User as UserIcon, Wifi, WifiOff, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { UserAvatar } from '@/components/common';
 import AgentChat from '@/components/AgentChat';
 import CommandPalette from '@/components/CommandPalette';
-import { LUXURY_EASE, SPRING_SNAPPY } from '@/components/MotionPrimitives';
+import { LUXURY_EASE, MagneticButton, SPRING_SNAPPY } from '@/components/MotionPrimitives';
 import { careerLevel } from '@/lib/rules';
 import { useStore } from '@/store';
 import type { AccentTheme } from '@/data/types';
@@ -271,6 +271,13 @@ export function AppShell() {
       window.removeEventListener('online', goOnline);
     };
   }, []);
+  useEffect(() => {
+    if (!agentOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setAgentOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [agentOpen]);
+
   return (
     <div className="min-h-screen bg-background">
       <TopBar onMenu={() => setOpen(true)} onCommandOpen={() => setCmdOpen(true)} />
@@ -306,26 +313,58 @@ export function AppShell() {
         </main>
       </div>
 
-      {/* Floating CareerPilot Student Agent Launcher (available on every authenticated page) */}
+      {/* Floating Magnetic "Ask CareerPilot" Pill -> Smoothly Morphing Chat Drawer */}
       {pathname !== '/agent' && (
         <>
-          <Button
-            size="lg"
-            onClick={() => setAgentOpen(true)}
-            className="fixed right-5 bottom-5 z-40 rounded-full shadow-lg"
-            aria-label="Open CareerPilot AI Agent"
-          >
-            <Bot className="size-4" /> Ask CareerPilot <Sparkles className="size-3.5" />
-          </Button>
-          <Sheet open={agentOpen} onOpenChange={setAgentOpen}>
-            <SheetContent side="right" className="flex w-full flex-col p-0 sm:max-w-lg">
-              <SheetHeader className="sr-only">
-                <SheetTitle>CareerPilot AI Student Agent</SheetTitle>
-                <SheetDescription>Interactive career copilot connected to your MongoDB profile and opportunities.</SheetDescription>
-              </SheetHeader>
-              <AgentChat compact onNavigate={() => setAgentOpen(false)} />
-            </SheetContent>
-          </Sheet>
+          <AnimatePresence>
+            {agentOpen && (
+              <motion.div
+                key="careerpilot-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setAgentOpen(false)}
+                aria-hidden="true"
+                className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]"
+              />
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence mode="popLayout">
+            {!agentOpen ? (
+              <div key="careerpilot-pill-wrap" className="fixed right-5 bottom-5 z-40">
+                <MagneticButton strength={0.2}>
+                  <motion.button
+                    layoutId="careerpilot-launcher"
+                    type="button"
+                    onClick={() => setAgentOpen(true)}
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.97 }}
+                    transition={SPRING_SNAPPY}
+                    aria-label="Open CareerPilot AI Agent"
+                    className="group inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[0_12px_28px_-8px_rgba(16,185,129,0.55)] transition-shadow hover:shadow-[0_16px_34px_-8px_rgba(16,185,129,0.72)]"
+                  >
+                    <Bot className="size-4" />
+                    <span>Ask CareerPilot</span>
+                    <Sparkles className="size-3.5 transition-transform duration-200 ease-out group-hover:rotate-15" />
+                  </motion.button>
+                </MagneticButton>
+              </div>
+            ) : (
+              <motion.section
+                key="careerpilot-drawer"
+                layoutId="careerpilot-launcher"
+                transition={SPRING_SNAPPY}
+                role="dialog"
+                aria-modal="true"
+                aria-label="CareerPilot AI Student Agent"
+                className="fixed right-4 bottom-4 z-50 flex h-[min(620px,82vh)] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-primary/25 bg-card shadow-2xl sm:w-[440px]"
+              >
+                <AgentChat compact onNavigate={() => setAgentOpen(false)} onClose={() => setAgentOpen(false)} />
+              </motion.section>
+            )}
+          </AnimatePresence>
         </>
       )}
     </div>
