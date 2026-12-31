@@ -3,11 +3,11 @@
 // ambient-lit layered glass card, plus Skill Domain Radar and Application Funnel.
 import { useMemo, useState } from 'react';
 import {
-  Bar, BarChart, CartesianGrid, Cell, PolarAngleAxis, PolarGrid, Radar, RadarChart,
-  ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { ArrowDownRight, ArrowUpRight, BarChart3 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import SkillDomainRadar from '@/components/SkillDomainRadar';
 import { useStore } from '@/store';
 import type { AccentTheme, AppStatus } from '@/data/types';
 
@@ -16,15 +16,6 @@ const STROKE_BY_ACCENT: Record<AccentTheme, string> = {
   violet: '#8b5cf6',
   coral: '#f97316',
 };
-
-const SKILL_DOMAINS: { domain: string; skills: string[] }[] = [
-  { domain: 'Frontend', skills: ['HTML', 'CSS', 'JavaScript', 'React', 'TypeScript'] },
-  { domain: 'Backend', skills: ['Node.js', 'Express', 'Java', 'GraphQL', 'Security'] },
-  { domain: 'Data/DB', skills: ['MongoDB', 'SQL', 'Python', 'Statistics', 'Machine Learning'] },
-  { domain: 'Cloud', skills: ['AWS', 'Docker', 'Kubernetes', 'Linux', 'CI/CD'] },
-  { domain: 'CS Core', skills: ['Data Structures', 'System Design', 'Git', 'Testing', 'C++'] },
-  { domain: 'Product', skills: ['Figma', 'Prototyping', 'User Research', 'Product Thinking', 'Analytics'] },
-];
 
 const PIPELINE: AppStatus[] = ['Saved', 'Applied', 'Interview', 'Offer', 'Rejected'];
 
@@ -121,14 +112,6 @@ export default function AnalyticsCharts() {
       { name: 'Mock Prep', mins: 0, pct: 0, dot: FOCUS_COLORS['Mock Prep'] },
     ];
   }, [mySprints, sprintData, color]);
-
-  const radarData = useMemo(() => {
-    const have = new Set((me?.skills ?? []).map((s) => s.toLowerCase()));
-    return SKILL_DOMAINS.map(({ domain, skills }) => {
-      const matched = skills.filter((s) => have.has(s.toLowerCase())).length;
-      return { domain, score: Math.round((matched / skills.length) * 100) };
-    });
-  }, [me?.skills]);
 
   const funnelData = useMemo(
     () => PIPELINE.map((stage) => ({ stage, count: myApplications.filter((a) => a.status === stage).length })),
@@ -239,22 +222,7 @@ export default function AnalyticsCharts() {
 
       {/* Supporting Telemetry Cards */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Skill Domain Coverage (%)</CardTitle>
-            <CardDescription>Profile breadth across 6 engineering pillars</CardDescription>
-          </CardHeader>
-          <CardContent className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={radarData} outerRadius="72%">
-                <PolarGrid opacity={0.25} />
-                <PolarAngleAxis dataKey="domain" tick={{ fontSize: 11 }} />
-                <Tooltip contentStyle={{ borderRadius: 10, fontSize: 12 }} />
-                <Radar name="Coverage %" dataKey="score" stroke={color} fill={color} fillOpacity={0.32} />
-              </RadarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+        <SkillDomainRadar />
 
         <Card>
           <CardHeader className="pb-2">
