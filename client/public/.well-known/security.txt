@@ -1,0 +1,5 @@
+Contact: mailto:security@careerup.dev
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en
+Canonical: https://careerup-launchpad.vercel.app/.well-known/security.txt
+Policy: https://github.com/anujkumar-rgb/CareerUp
