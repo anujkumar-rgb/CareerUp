@@ -92,6 +92,14 @@ const otpLimiter = rateLimit({
   validate: false,
   message: { error: 'Too many OTP requests. Please wait 15 minutes before trying again.' },
 });
+const paymentLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.PAYMENT_RATE_LIMIT) || 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  validate: false,
+  message: { error: 'Too many payment requests. Please wait before trying again.' },
+});
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: Number(process.env.API_RATE_LIMIT) || 2000,
@@ -129,6 +137,7 @@ app.get('/api/docs', (_req, res) => {
   res.send(renderSwaggerExplorerHtml());
 });
 app.use('/api/auth/phone', otpLimiter);
+app.use('/api/payments', paymentLimiter);
 app.use('/api/auth', authLimiter);
 app.use('/api', apiLimiter);
 app.use('/api', publicCertificateRoutes);
