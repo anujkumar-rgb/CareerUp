@@ -9,7 +9,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dbPath = path.resolve(here, '../.mongo-data');
 fs.mkdirSync(dbPath, { recursive: true });
 
-const mongod = await MongoMemoryServer.create({ instance: { dbPath, storageEngine: 'wiredTiger' } });
+const mongod = await MongoMemoryServer.create({
+  instance: { dbPath, storageEngine: 'wiredTiger', launchTimeout: 30000 },
+});
 process.env.MONGODB_URI = `${mongod.getUri()}careerup`;
 console.log('Using embedded MongoDB (data kept in server/.mongo-data)');
 

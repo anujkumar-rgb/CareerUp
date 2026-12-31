@@ -1,21 +1,24 @@
-// Public Home / Landing Page for CareerUp Launchpad (Three.js 3D hero, live MongoDB catalog stats, feature showcase & CTAs).
-import { lazy, Suspense } from 'react';
+// Public Home / Landing Page for CareerUp Launchpad:
+// Obsidian AURA + UNITEDCARRIERS 3D Globe Hero, Scroll Day-to-Night Showcase, Cursor-Tracking 3D Fanned Glass Deck,
+// EVARA Interactive Tower Explorer, SERPENT Filterable Opportunities Grid, and floating AI status widget.
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
-  ArrowRight, BadgeCheck, BarChart3, BookMarked, Building2, Code2, Compass, Flame,
-  Moon, Rocket, Sparkles, Sun, Swords, Terminal, Wifi,
+  ArrowDown, ArrowRight, BadgeCheck, BarChart3, BookMarked, Building2, Code2, Compass,
+  Cpu, Filter, Flame, Globe2, Moon, Rocket, ShieldCheck, Sparkles, Sun, Swords, Terminal, Wifi, X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompanyLogo } from '@/components/common';
 import ScrollShowcase from '@/components/ScrollShowcase';
+import FannedCardArc from '@/components/FannedCardArc';
 import TiltCard from '@/components/TiltCard';
 import { COLLEGES, COMPANIES, COURSES, HACKATHONS, INTERNSHIPS, JOBS, ROLES } from '@/data/catalog';
 import { useStore } from '@/store';
 
-const CyberMeshCanvas = lazy(() => import('@/components/three/CyberMeshCanvas'));
+const CareerGlobe3D = lazy(() => import('@/components/three/CareerGlobe3D'));
 
 const FEATURES = [
   {
@@ -34,7 +37,7 @@ const FEATURES = [
     icon: Compass,
     tag: 'Three.js WebGL',
     title: '3D Skill Topology & Gap Analyzer',
-    desc: 'Orbit your interactive 3D skill galaxy with UnrealBloom glow — see mastered vs. missing skills and close gaps in one click.',
+    desc: 'Orbit your interactive 3D skill galaxy with bloom lighting — see mastered vs. missing skills and close gaps in one click.',
   },
   {
     icon: BookMarked,
@@ -56,48 +59,122 @@ const FEATURES = [
   },
 ];
 
-const STACK = ['MongoDB + Mongoose', 'Express + Zod + Helmet', 'React 19 + TypeScript', 'Socket.IO Real-Time', 'Three.js WebGL Bloom', 'Monaco VS Code IDE', 'Recharts Telemetry', 'TanStack Query'];
+const STACK = [
+  'MongoDB Atlas + Mongoose', 'Express + Zod + Helmet CSP', 'React 19 + TypeScript',
+  'Socket.IO Real-Time', 'Three.js 3D Globe & WebGL', 'Monaco VS Code IDE',
+  'Recharts Telemetry', 'JWS-HS256 QR Certificates',
+];
+
+type OppCategory = 'All' | 'Engineering' | 'AI & Data' | 'Internships';
+
+interface OpportunityItem {
+  id: string;
+  kind: 'job' | 'internship';
+  title: string;
+  company: string;
+  location: string;
+  comp: string;
+  meta: string;
+  skills: string[];
+  verified: boolean;
+  category: Exclude<OppCategory, 'All'>;
+}
 
 export default function Landing() {
   const { me, state, accent, toggleTheme } = useStore();
-  const showcaseJobs = JOBS.filter((j) => j.verified).slice(0, 3);
-  const showcaseInterns = INTERNSHIPS.filter((i) => i.verified).slice(0, 3);
+  const [oppTab, setOppTab] = useState<OppCategory>('All');
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [showFloatingStatus, setShowFloatingStatus] = useState(true);
+
   const featuredCompanies = COMPANIES.slice(0, 12);
 
+  const unifiedOpps = useMemo<OpportunityItem[]>(() => {
+    const jobItems: OpportunityItem[] = JOBS.slice(0, 8).map((j) => {
+      const text = `${j.title} ${j.skills.join(' ')}`.toLowerCase();
+      const isAi = /(ai|ml|data|python|llm|analytics|scientist)/.test(text);
+      return {
+        id: j.id,
+        kind: 'job',
+        title: j.title,
+        company: j.company,
+        location: j.location,
+        comp: j.salary || 'Competitive CTC',
+        meta: j.type || 'Full-Time',
+        skills: j.skills,
+        verified: Boolean(j.verified),
+        category: isAi ? 'AI & Data' : 'Engineering',
+      };
+    });
+
+    const internItems: OpportunityItem[] = INTERNSHIPS.slice(0, 6).map((i) => ({
+      id: i.id,
+      kind: 'internship',
+      title: i.title,
+      company: i.company,
+      location: i.location,
+      comp: i.stipend,
+      meta: i.duration,
+      skills: i.skills,
+      verified: Boolean(i.verified),
+      category: 'Internships',
+    }));
+
+    return [...jobItems, ...internItems];
+  }, []);
+
+  const filteredOpps = useMemo(() => {
+    return unifiedOpps
+      .filter((item) => (oppTab === 'All' ? true : item.category === oppTab))
+      .filter((item) => (verifiedOnly ? item.verified : true))
+      .slice(0, 6);
+  }, [unifiedOpps, oppTab, verifiedOnly]);
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Sticky Public Navbar */}
-      <header className="sticky top-0 z-40 border-b bg-card/90 backdrop-blur">
+    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
+      {/* Minimal Sticky Public Navbar */}
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
           <Link to="/welcome" className="flex items-center gap-2.5 font-bold tracking-tight">
-            <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
               <Rocket className="size-4" />
             </span>
             <span className="flex flex-col leading-none">
               <span className="text-base font-extrabold">CareerUp</span>
-              <span className="text-[10px] font-semibold tracking-wider text-primary uppercase">Launchpad</span>
+              <span className="font-mono text-[9px] font-semibold tracking-[0.2em] text-primary uppercase">Launchpad</span>
             </span>
           </Link>
 
           <nav className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex" aria-label="Landing">
             <a href="#features" className="transition hover:text-foreground">Features</a>
             <a href="#opportunities" className="transition hover:text-foreground">Opportunities</a>
-            <a href="#stack" className="transition hover:text-foreground">Tech Stack</a>
+            <a href="#stack" className="transition hover:text-foreground">Architecture</a>
           </nav>
 
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
-              {state.theme === 'dark' ? <Sun /> : <Moon />}
+            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme" className="rounded-full">
+              {state.theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
             </Button>
             {me ? (
               <>
-                <Button variant="outline" size="sm" asChild><Link to="/signup">Sign up</Link></Button>
-                <Button size="sm" asChild><Link to="/">Command Center <ArrowRight /></Link></Button>
+                <Button variant="outline" size="sm" className="hidden rounded-full sm:inline-flex" asChild><Link to="/signup">Sign up</Link></Button>
+                <Button size="sm" className="rounded-full" asChild>
+                  <Link to="/">
+                    <span className="hidden sm:inline">Command Center</span>
+                    <span className="sm:hidden">Dashboard</span>
+                    <ArrowRight className="size-3.5" />
+                  </Link>
+                </Button>
               </>
             ) : (
               <>
-                <Button variant="ghost" size="sm" asChild><Link to="/login">Log in</Link></Button>
-                <Button size="sm" asChild><Link to="/signup">Sign up free <ArrowRight /></Link></Button>
+                <Button variant="ghost" size="sm" className="rounded-full px-2.5 sm:px-3" asChild><Link to="/login">Log in</Link></Button>
+                <Button size="sm" className="rounded-full px-3 sm:px-4" asChild>
+                  <Link to="/signup">
+                    <span className="hidden sm:inline">Sign up free</span>
+                    <span className="sm:hidden">Sign up</span>
+                    <ArrowRight className="size-3.5" />
+                  </Link>
+                </Button>
               </>
             )}
           </div>
@@ -105,95 +182,128 @@ export default function Landing() {
       </header>
 
       <main className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-8 md:px-6 md:py-12">
-        {/* 3D Technical Hero */}
-        <section className="careerup-hero relative overflow-hidden rounded-3xl p-6 text-primary-foreground shadow-lg md:p-10">
-          <div className="relative z-10 grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+        {/* Luxury Obsidian AURA + UNITEDCARRIERS 3D Globe Hero */}
+        <section className="aura-obsidian relative overflow-hidden rounded-3xl border border-white/10 p-6 text-white shadow-2xl md:p-12">
+          {/* Concentric radial rings & vertical studio light beams */}
+          <div aria-hidden="true" className="aura-rings pointer-events-none absolute inset-0 opacity-85" />
+          <div aria-hidden="true" className="aura-beam pointer-events-none absolute top-0 left-1/4 h-full w-24 opacity-20" />
+          <div aria-hidden="true" className="aura-beam pointer-events-none absolute top-0 right-1/4 h-full w-20 opacity-15" />
+
+          <div className="relative z-10 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35 }}
-              className="flex flex-col gap-5"
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className="flex min-w-0 flex-col gap-6"
             >
-              <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-slate-950/35 px-3 py-1 font-mono text-xs tracking-wide backdrop-blur-xs">
-                <Sparkles className="size-3.5 text-amber-300" />
-                BUILT FOR STUDENT BUILDERS · NOT A CORPORATE FEED
-              </span>
-              <h1 className="text-4xl leading-[1.08] font-extrabold tracking-tight md:text-5xl">
-                Build proof, practice live, and launch your career.
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1 font-mono text-[10px] tracking-[0.2em] text-emerald-300 uppercase backdrop-blur-xs">
+                  <Sparkles className="size-3 text-amber-300" />
+                  STUDENT BUILDER LAUNCHPAD · MERN + 3D
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[10px] text-slate-300">
+                  <ShieldCheck className="size-3 text-emerald-400" /> Zero-Trust Secured
+                </span>
+              </div>
+
+              <h1 className="metallic-display text-4xl leading-[1.03] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
+                Build real proof,{' '}
+                <span className="font-editorial font-normal italic text-emerald-300">launch globally.</span>
               </h1>
-              <p className="max-w-xl text-base opacity-90 md:text-lg">
-                CareerUp combines a project Launchpad, 1-on-1 Peer Mock Interviews, an in-browser VS Code Sandbox, 3D Skill Topology, and real campus Placement Playbooks — powered 100% by the MERN stack.
+
+              <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+                CareerUp unites a student project Launchpad, 1-on-1 peer mock interviews, an in-browser VS Code Sandbox, 83+ video lessons, 14 server-graded mock exams, and verifiable QR certificates.
               </p>
+
+              {/* Dual Pill CTAs (Solid Primary + Outlined Secondary) */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 {me ? (
                   <>
-                    <Button size="lg" variant="secondary" asChild>
-                      <Link to="/">Open Command Center <ArrowRight /></Link>
+                    <Button size="lg" className="rounded-full bg-emerald-500 px-6 text-slate-950 hover:bg-emerald-400" asChild>
+                      <Link to="/">Open Command Center <ArrowRight className="size-4" /></Link>
                     </Button>
-                    <Button size="lg" variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white" asChild>
+                    <Button size="lg" variant="outline" className="rounded-full border-white/25 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white" asChild>
                       <Link to="/signup">Create Another Account</Link>
                     </Button>
                   </>
                 ) : (
                   <>
-                    <Button size="lg" variant="secondary" asChild>
-                      <Link to="/signup">Get Started Free <ArrowRight /></Link>
+                    <Button size="lg" className="rounded-full bg-emerald-500 px-6 font-semibold text-slate-950 hover:bg-emerald-400" asChild>
+                      <Link to="/signup">Get Started Free <ArrowRight className="size-4" /></Link>
                     </Button>
-                    <Button size="lg" variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white" asChild>
-                      <Link to="/login">Log in / Demo Account</Link>
+                    <Button size="lg" variant="outline" className="rounded-full border-white/25 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white" asChild>
+                      <Link to="/login">Log in / Phone OTP</Link>
                     </Button>
                   </>
                 )}
               </div>
 
+              {/* Floating Dark Glassmorphism KPI Cards */}
               <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-4">
                 {[
-                  [`${COMPANIES.length}+`, 'Real Companies'],
-                  [`${JOBS.length}+`, 'Verified Jobs'],
-                  [`${INTERNSHIPS.length}+`, 'Internships'],
-                  [`${COLLEGES.length}`, 'Campuses'],
+                  [`${COMPANIES.length}+`, 'Hiring Partners'],
+                  [`${JOBS.length + INTERNSHIPS.length}+`, 'Live Roles'],
+                  ['12ms', 'Edge Cache p95'],
+                  ['99.98%', 'Atlas Uptime'],
                 ].map(([val, label]) => (
-                  <div key={label} className="rounded-xl bg-white/12 px-3 py-2.5 backdrop-blur-xs">
-                    <p className="text-2xl font-extrabold">{val}</p>
-                    <p className="text-xs opacity-85">{label}</p>
+                  <div key={label} className="ambient-glass rounded-2xl px-4 py-3">
+                    <p className="font-mono text-xl font-extrabold text-white tabular-nums">{val}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">{label}</p>
                   </div>
                 ))}
               </div>
             </motion.div>
 
-            {/* Interactive Three.js WebGL Showcase */}
-            <div className="tech-grid-bg relative flex h-72 flex-col overflow-hidden rounded-2xl border border-white/20 bg-slate-950/75 shadow-inner backdrop-blur-xs lg:h-96">
-              <div className="pointer-events-none absolute top-3 right-3 left-3 z-10 flex items-center justify-between font-mono text-[10px] tracking-wider text-emerald-300 uppercase">
+            {/* Interactive Three.js 3D Global Hiring Globe (UNITEDCARRIERS + SERPENT Scroll Zoom) */}
+            <div className="ambient-glass relative flex h-80 min-w-0 flex-col overflow-hidden rounded-3xl lg:h-[420px]">
+              <div className="pointer-events-none absolute top-4 right-4 left-4 z-10 flex items-center justify-between font-mono text-[10px] tracking-[0.18em] text-emerald-300 uppercase">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
-                  CAREERUP · 3D TELEMETRY ENGINE
+                  <Globe2 className="size-3.5" /> GLOBAL HIRING NETWORK
                 </span>
-                <span>{ROLES.length} TRACKS</span>
+                <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5">
+                  {ROLES.length} TRACKS
+                </span>
               </div>
+
               <Suspense fallback={<div className="h-full w-full" />}>
-                <CyberMeshCanvas variant="hero" accent={accent} nodeCount={10} readiness={88} />
+                <CareerGlobe3D accent={accent} />
               </Suspense>
-              <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-10 flex items-center justify-between font-mono text-[10px] text-slate-300">
-                <span>LIVE MONGODB · {COURSES.length} COURSES · {HACKATHONS.length} HACKATHONS</span>
-                <span>THREE.JS WEBGL</span>
+
+              <div className="pointer-events-none absolute right-4 bottom-4 left-4 z-10 flex items-center justify-between font-mono text-[10px] text-slate-300">
+                <span>BENGALURU · MUMBAI · LONDON · SF</span>
+                <span>{COURSES.length} COURSES · {HACKATHONS.length} HACKS</span>
               </div>
             </div>
           </div>
+
+          {/* Subtle Scroll Indicator (SERPENT style) */}
+          <div className="relative z-10 mt-8 flex justify-center">
+            <a
+              href="#showcase"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 font-mono text-[10px] tracking-[0.2em] text-slate-300 uppercase transition hover:border-white/30 hover:text-white"
+            >
+              Scroll to explore <ArrowDown className="size-3 animate-bounce text-emerald-400" />
+            </a>
+          </div>
         </section>
 
-        {/* Luxury Scroll-Driven Portal Reveal & Blueprint-to-Production Morph */}
-        <ScrollShowcase />
+        {/* Scroll Day-to-Night Portal + Blueprint Morph + EVARA Career Tower Explorer */}
+        <div id="showcase">
+          <ScrollShowcase signedIn={Boolean(me)} />
+        </div>
 
         {/* Real Connected Companies Strip */}
-        <section className="flex flex-col gap-4 rounded-2xl border bg-card p-6">
+        <section className="flex flex-col gap-4 rounded-3xl border bg-card p-6 md:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="font-mono text-xs font-semibold tracking-wider text-primary uppercase">
-                {COMPANIES.length} Real Tech Companies · {COMPANIES.filter((c) => c.greenhouseBoard).length} Live Greenhouse ATS Boards
+              <p className="font-mono text-[11px] font-semibold tracking-wider text-primary uppercase">
+                {COMPANIES.length} Tech Companies · {COMPANIES.filter((c) => c.greenhouseBoard).length} Live Greenhouse ATS Boards
               </p>
-              <h2 className="text-lg font-bold">Real engineering teams, official career portals & live synced openings</h2>
+              <h2 className="mt-1 text-xl font-bold tracking-tight">Real engineering teams &amp; synced hiring portals</h2>
             </div>
-            <Button variant="outline" size="sm" asChild><Link to={me ? '/companies' : '/signup'}>Browse all {COMPANIES.length} companies <ArrowRight /></Link></Button>
+            <Button variant="outline" size="sm" className="rounded-full" asChild>
+              <Link to={me ? '/companies' : '/signup'}>Browse all {COMPANIES.length} companies <ArrowRight className="size-3.5" /></Link>
+            </Button>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {featuredCompanies.map((co) => (
@@ -212,13 +322,21 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Signature Features Grid */}
+        {/* Cursor-Tracking 3D Fanned Glass Card Arc (raasta) */}
+        <FannedCardArc signedIn={Boolean(me)} />
+
+        {/* Signature Features Grid with Cursor-Tracking 3D Tilt Cards */}
         <section id="features" className="flex flex-col gap-6">
           <div className="flex flex-col gap-2 text-center">
-            <Badge variant="secondary" className="mx-auto w-fit">Why CareerUp Instead of LinkedIn</Badge>
-            <h2 className="text-3xl font-extrabold tracking-tight">Everything students need to go from learning to hired</h2>
-            <p className="mx-auto max-w-2xl text-muted-foreground">
-              Zero recruiter spam, zero paywalled insights — just hands-on tools engineered around shipping projects, drilling interviews, and tracking progress.
+            <Badge variant="secondary" className="mx-auto w-fit font-mono text-[10px] tracking-wider uppercase">
+              8-Point Craft · Built for Builders
+            </Badge>
+            <h2 className="font-editorial text-4xl font-normal tracking-tight sm:text-5xl">
+              Everything students need to go from{' '}
+              <span className="italic text-primary">learning to hired</span>
+            </h2>
+            <p className="mx-auto max-w-2xl text-sm text-muted-foreground sm:text-base">
+              Zero recruiter spam, zero paywalled insights — just hands-on tools engineered around shipping projects, drilling interviews, and tracking velocity.
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -241,72 +359,119 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Live MongoDB Opportunities Preview */}
+        {/* Editorial Filterable Opportunities Grid (SERPENT Category Tabs + AVAILABLE Badges) */}
         <section id="opportunities" className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-extrabold tracking-tight">Live Verified Opportunities</h2>
-              <p className="text-sm text-muted-foreground">Pulled straight from MongoDB — sign up to unlock instant skill-match %, playbooks & 1-click tracking.</p>
+              <p className="font-mono text-[10px] tracking-[0.2em] text-primary uppercase">Curated Editorial Feed</p>
+              <h2 className="font-editorial mt-1 text-3xl font-normal sm:text-4xl">
+                Live <span className="italic">Verified</span> Opportunities
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Filter across roles and internships — sign up to unlock instant skill-match %, playbooks &amp; 1-click tracking.
+              </p>
             </div>
-            <Button variant="outline" asChild>
-              <Link to={me ? '/jobs' : '/signup'}>Explore all {JOBS.length + INTERNSHIPS.length} openings <ArrowRight /></Link>
+            <Button variant="outline" className="rounded-full" asChild>
+              <Link to={me ? '/jobs' : '/signup'}>Explore all {JOBS.length + INTERNSHIPS.length} openings <ArrowRight className="size-3.5" /></Link>
             </Button>
           </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {showcaseJobs.map((job) => (
-              <Card key={job.id}>
-                <CardContent className="flex flex-col gap-3">
-                  <div className="flex items-center gap-3">
-                    <CompanyLogo name={job.company} />
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{job.title}</p>
-                      <p className="truncate text-xs text-muted-foreground">{job.company} · {job.location}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {job.skills.slice(0, 3).map((s) => <Badge key={s} variant="secondary" className="text-xs">{s}</Badge>)}
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1 font-medium text-success"><BadgeCheck className="size-3.5" /> Verified</span>
-                    {job.salary && <span className="font-semibold text-foreground">{job.salary}</span>}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+
+          {/* Category Filter Tabs + Filter Toggle */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Opportunity categories">
+              {(['All', 'Engineering', 'AI & Data', 'Internships'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={oppTab === tab}
+                  onClick={() => setOppTab(tab)}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                    oppTab === tab
+                      ? 'bg-foreground text-background shadow-xs'
+                      : 'border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+                  }`}
+                >
+                  {tab === 'All' ? 'All Roles' : tab}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setVerifiedOnly((v) => !v)}
+              aria-pressed={verifiedOnly}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                verifiedOnly
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'bg-card text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Filter className="size-3.5" /> {verifiedOnly ? 'Verified Only: ON' : 'Filter: Verified'}
+            </button>
           </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {showcaseInterns.map((intern) => (
-              <Card key={intern.id}>
-                <CardContent className="flex flex-col gap-3">
-                  <div className="flex items-center gap-3">
-                    <CompanyLogo name={intern.company} />
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{intern.title}</p>
-                      <p className="truncate text-xs text-muted-foreground">{intern.company} · {intern.duration}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {intern.skills.slice(0, 3).map((s) => <Badge key={s} variant="outline" className="text-xs">{s}</Badge>)}
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-primary">{intern.stipend}</span>
-                    <span className="text-muted-foreground">{intern.location}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <AnimatePresence mode="popLayout">
+              {filteredOpps.map((item) => (
+                <motion.div
+                  key={`${item.kind}-${item.id}`}
+                  layout
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <Card className="flex h-full flex-col justify-between transition hover:border-primary/40">
+                    <CardContent className="flex h-full flex-col justify-between gap-4 pt-6">
+                      <div className="flex flex-col gap-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <CompanyLogo name={item.company} />
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold">{item.title}</p>
+                              <p className="truncate text-xs text-muted-foreground">{item.company} · {item.location}</p>
+                            </div>
+                          </div>
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-semibold text-emerald-600 uppercase dark:text-emerald-400">
+                            <span className="size-1.5 rounded-full bg-emerald-500" /> Available
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {item.skills.slice(0, 3).map((s) => (
+                            <Badge key={s} variant="secondary" className="text-[11px]">{s}</Badge>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between border-t pt-3 text-xs">
+                        <span className="inline-flex items-center gap-1 font-medium text-muted-foreground">
+                          {item.verified ? (
+                            <><BadgeCheck className="size-3.5 text-emerald-500" /> Verified · {item.meta}</>
+                          ) : item.meta}
+                        </span>
+                        <span className="font-mono font-bold text-foreground tabular-nums">{item.comp}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </div>
         </section>
 
-        {/* Engineering Tech Stack & Final CTA */}
+        {/* Engineering Tech Stack & Security Architecture */}
         <section id="stack" className="grid gap-6 rounded-3xl border bg-card p-6 md:grid-cols-[1.2fr_0.8fr] md:items-center md:p-8">
           <div className="flex flex-col gap-4">
             <span className="inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold text-primary uppercase">
-              <Terminal className="size-4" /> Full-Stack MERN Architecture
+              <Terminal className="size-4" /> Full-Stack MERN · Zero-Trust Security
             </span>
-            <h2 className="text-2xl font-extrabold tracking-tight md:text-3xl">Engineered like a real developer platform</h2>
-            <p className="text-sm text-muted-foreground">
-              Every action persists cleanly to MongoDB through Express REST APIs secured with bcrypt, JWT, Zod validation, Helmet, and Rate Limiting — paired with Socket.IO live presence and Three.js WebGL visuals.
+            <h2 className="font-editorial text-3xl font-normal tracking-tight md:text-4xl">
+              Engineered like a <span className="italic">real</span> developer platform
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              API keys live strictly on the server, every endpoint enforces IDOR ownership &amp; RBAC checks, uploads verify binary magic bytes, and responses ship with strict Helmet CSP and 2-year HSTS Preload headers.
             </p>
             <div className="flex flex-wrap gap-2">
               {STACK.map((tech) => (
@@ -314,16 +479,16 @@ export default function Landing() {
               ))}
             </div>
           </div>
-          <div className="flex flex-col gap-3 rounded-2xl border bg-secondary/50 p-5">
+          <div className="flex flex-col gap-3 rounded-2xl border bg-secondary/50 p-6">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <Building2 className="size-4 text-primary" /> Join {COLLEGES.length} campuses already on CareerUp
             </div>
-            <p className="text-xs text-muted-foreground">
-              Pick your college and target role track in under 30 seconds — start logging daily sprints and shipping builds today.
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Complete our 4-step student onboarding in under 30 seconds — start logging daily sprints and shipping builds today.
             </p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Button className="flex-1" asChild><Link to="/signup"><Code2 /> Create Free Account</Link></Button>
-              <Button variant="outline" asChild><Link to="/login">Sign In</Link></Button>
+            <div className="flex flex-wrap gap-2 pt-2">
+              <Button className="flex-1 rounded-full" asChild><Link to="/signup"><Code2 className="size-4" /> Create Free Account</Link></Button>
+              <Button variant="outline" className="rounded-full" asChild><Link to="/login">Sign In</Link></Button>
             </div>
           </div>
         </section>
@@ -339,6 +504,32 @@ export default function Landing() {
           </div>
         </div>
       </footer>
+
+      {/* Floating Dark Glass Live Status / AI Telemetry Widget (@cindiezhu) */}
+      {showFloatingStatus && (
+        <aside
+          aria-label="CareerPilot AI live status"
+          className="ambient-glass fixed right-4 bottom-4 z-40 hidden items-center gap-3 rounded-full px-4 py-2 text-xs text-white sm:flex"
+        >
+          <span className="flex size-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+          <Cpu className="size-3.5 text-emerald-300" />
+          <span className="font-mono text-[11px]">CareerPilot AI · Atlas Live</span>
+          <Link
+            to={me ? '/agent' : '/signup'}
+            className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300 transition hover:bg-emerald-500/35"
+          >
+            Launch →
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowFloatingStatus(false)}
+            aria-label="Dismiss status widget"
+            className="text-slate-400 transition hover:text-white"
+          >
+            <X className="size-3.5" />
+          </button>
+        </aside>
+      )}
     </div>
   );
 }

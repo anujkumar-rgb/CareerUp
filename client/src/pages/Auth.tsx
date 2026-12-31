@@ -1,12 +1,14 @@
-// Login / Register (FR1). Passwords are hashed with bcrypt on the server; sessions use a JWT.
+// Login / Phone OTP / Register (FR1) with smooth fluid screen transitions across auth modes.
 import { lazy, Suspense, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { ArrowLeft, BookMarked, KeyRound, Phone, Rocket, ShieldCheck, Swords } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowLeft, ArrowRight, BookMarked, KeyRound, Lock, Mail, Phone, Rocket, ShieldCheck, Swords, User,
+} from 'lucide-react';
 import { api, setToken } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -125,22 +127,34 @@ export default function Auth() {
     }
   };
 
+  const activeViewKey = mfaChallenge ? 'mfa' : tab === 'phone' ? (otpSent ? 'phone-verify' : 'phone-send') : tab;
+
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="careerup-hero relative hidden flex-col justify-between overflow-hidden p-10 text-primary-foreground lg:flex">
-        <div className="pointer-events-none absolute inset-0 z-0 opacity-75">
+      <div className="aura-obsidian relative hidden flex-col justify-between overflow-hidden p-10 text-white lg:flex">
+        <div aria-hidden="true" className="aura-rings pointer-events-none absolute inset-0 opacity-75" />
+        <div className="pointer-events-none absolute inset-0 z-0 opacity-65">
           <Suspense fallback={null}>
             <CyberMeshCanvas variant="auth" accent={accent} nodeCount={10} readiness={85} />
           </Suspense>
         </div>
-        <div className="relative z-10 flex items-center gap-2.5 text-xl font-extrabold tracking-tight"><span className="flex size-9 items-center justify-center rounded-xl bg-white/15"><Rocket className="size-5" /></span> CareerUp Launchpad</div>
+        <div className="relative z-10 flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-500 text-slate-950">
+            <Rocket className="size-5" />
+          </span>
+          CareerUp Launchpad
+        </div>
         <div className="relative z-10 flex flex-col gap-6">
           <div className="flex flex-col gap-3">
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-md border border-white/20 bg-slate-950/35 px-2.5 py-1 font-mono text-[10px] tracking-wider uppercase backdrop-blur-xs">
-              <span className="size-1.5 animate-pulse rounded-full bg-emerald-300" /> MERN · THREE.JS WEBGL · BUILDER LAUNCHPAD
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 font-mono text-[10px] tracking-[0.18em] text-emerald-300 uppercase backdrop-blur-xs">
+              <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> MERN · THREE.JS WEBGL · BUILDER LAUNCHPAD
             </span>
-            <h1 className="text-4xl leading-tight font-extrabold tracking-tight">Build proof, not just a profile.</h1>
-            <p className="max-w-md text-base opacity-90">Your student career launchpad built on MERN — ship projects, practice mock interviews with peers, and read real campus placement playbooks.</p>
+            <h1 className="font-editorial text-5xl leading-[1.05] font-normal tracking-tight">
+              Build <span className="italic text-emerald-300">proof,</span> not just a profile.
+            </h1>
+            <p className="max-w-md text-sm text-slate-300">
+              Your student career launchpad built on MERN — ship projects, practice mock interviews with peers, and read real campus placement playbooks.
+            </p>
           </div>
           <div className="grid max-w-md gap-3">
             {[
@@ -148,38 +162,59 @@ export default function Auth() {
               { icon: Swords, title: 'Peer Prep Arena', desc: 'Book 1-on-1 mock interviews & get honest resume roasts.' },
               { icon: BookMarked, title: 'Placement Playbooks', desc: 'Company-by-company rounds, real questions & alumni tips.' },
             ].map((item) => (
-              <div key={item.title} className="flex items-start gap-3 rounded-xl border border-white/15 bg-slate-950/30 p-3 backdrop-blur-xs">
-                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/15"><item.icon className="size-4" /></span>
-                <div><p className="text-sm font-semibold">{item.title}</p><p className="text-xs opacity-85">{item.desc}</p></div>
+              <div key={item.title} className="ambient-glass flex items-start gap-3 rounded-xl p-3">
+                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-300">
+                  <item.icon className="size-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-white">{item.title}</p>
+                  <p className="text-xs text-slate-400">{item.desc}</p>
+                </div>
               </div>
             ))}
           </div>
         </div>
-        <p className="relative z-10 font-mono text-xs opacity-80">CareerUp · Student Builder & Career Launchpad · Full MERN + Three.js</p>
+        <p className="relative z-10 font-mono text-xs text-slate-400">
+          CareerUp · Student Builder &amp; Career Launchpad · Full MERN + Three.js
+        </p>
       </div>
+
       <div className="flex flex-col items-center justify-center gap-4 p-6">
         <div className="flex w-full max-w-md items-center justify-between">
-          <Button variant="ghost" size="sm" asChild><Link to="/welcome"><ArrowLeft /> Back to Home</Link></Button>
+          <Button variant="ghost" size="sm" className="rounded-full" asChild>
+            <Link to="/welcome"><ArrowLeft className="size-4" /> Back to Home</Link>
+          </Button>
           <span className="text-xs text-muted-foreground">
-            New here? <Link to="/signup" className="font-semibold text-primary hover:underline">Sign up</Link>
+            New here? <Link to="/signup" className="font-semibold text-primary hover:underline">4-Step Sign up</Link>
           </span>
         </div>
-        <Card className="w-full max-w-md">
+
+        <Card className="w-full max-w-md overflow-hidden shadow-sm">
           <CardHeader>
-            <CardTitle className="text-xl">Welcome to CareerUp</CardTitle>
-            <CardDescription>Log in or create your student account.</CardDescription>
+            <CardTitle className="text-xl font-bold">Welcome to CareerUp</CardTitle>
+            <CardDescription>Log in with Email, Google, or 6-digit Phone OTP.</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Tabs value={tab} onValueChange={(v) => { setTab(v); setError(''); setNotice(''); }}>
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="login">Login</TabsTrigger>
-                <TabsTrigger value="phone" className="gap-1"><Phone className="size-3.5" /> Phone OTP</TabsTrigger>
-                <TabsTrigger value="register">Register</TabsTrigger>
+          <CardContent className="flex flex-col gap-3">
+            <Tabs value={tab} onValueChange={(v) => { setTab(v); setMfaChallenge(null); setError(''); setNotice(''); }}>
+              <TabsList className="grid w-full grid-cols-3 rounded-full">
+                <TabsTrigger value="login" className="rounded-full">Login</TabsTrigger>
+                <TabsTrigger value="phone" className="gap-1 rounded-full"><Phone className="size-3.5" /> Phone OTP</TabsTrigger>
+                <TabsTrigger value="register" className="rounded-full">Register</TabsTrigger>
               </TabsList>
-              {notice && <Alert variant="success"><AlertDescription>{notice}</AlertDescription></Alert>}
-              <TabsContent value="login">
+            </Tabs>
+
+            {notice && <Alert variant="success"><AlertDescription>{notice}</AlertDescription></Alert>}
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeViewKey}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              >
                 {mfaChallenge ? (
-                  <form onSubmit={onVerifyMfa} className="flex flex-col gap-3 pt-2">
+                  <form onSubmit={onVerifyMfa} className="flex flex-col gap-3 pt-1">
                     <div className="flex items-start gap-2.5 rounded-xl border border-primary/30 bg-primary/10 p-3 text-xs">
                       <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
                       <div>
@@ -188,10 +223,10 @@ export default function Auth() {
                       </div>
                     </div>
                     <div className="flex gap-1.5">
-                      <Button type="button" size="sm" variant={mfaMethod === 'totp' ? 'default' : 'outline'} className="h-7 flex-1 text-xs" onClick={() => { setMfaMethod('totp'); setMfaCode(''); }}>
+                      <Button type="button" size="sm" variant={mfaMethod === 'totp' ? 'default' : 'outline'} className="h-8 flex-1 rounded-full text-xs" onClick={() => { setMfaMethod('totp'); setMfaCode(''); }}>
                         <ShieldCheck className="size-3.5" /> 6-Digit TOTP
                       </Button>
-                      <Button type="button" size="sm" variant={mfaMethod === 'recovery' ? 'default' : 'outline'} className="h-7 flex-1 text-xs" onClick={() => { setMfaMethod('recovery'); setMfaCode(''); }}>
+                      <Button type="button" size="sm" variant={mfaMethod === 'recovery' ? 'default' : 'outline'} className="h-8 flex-1 rounded-full text-xs" onClick={() => { setMfaMethod('recovery'); setMfaCode(''); }}>
                         <KeyRound className="size-3.5" /> Recovery Code
                       </Button>
                     </div>
@@ -208,13 +243,15 @@ export default function Auth() {
                       />
                     </Field>
                     {error && <FieldError>{error}</FieldError>}
-                    <LoadingButton type="submit" loading={loading}>Verify & Sign In</LoadingButton>
+                    <LoadingButton type="submit" loading={loading} className="rounded-full">
+                      Verify &amp; Sign In <ArrowRight className="size-4" />
+                    </LoadingButton>
                     <button type="button" className="text-xs text-muted-foreground underline" onClick={() => { setMfaChallenge(null); setError(''); }}>
                       ← Use a different account
                     </button>
                   </form>
-                ) : (
-                  <div className="flex flex-col gap-3 pt-2">
+                ) : tab === 'login' ? (
+                  <div className="flex flex-col gap-3 pt-1">
                     <GoogleAuthButton
                       mode="signin"
                       onMfaRequired={(ch) => { setMfaChallenge(ch); setMfaCode(''); setMfaMethod('totp'); }}
@@ -222,124 +259,151 @@ export default function Auth() {
                     />
                     <form onSubmit={onLogin}>
                       <FieldGroup>
-                      <Field>
-                        <FieldLabel htmlFor="l-email">Email</FieldLabel>
-                        <Input id="l-email" type="email" required autoComplete="email" value={login_.email} onChange={(e) => setLogin({ ...login_, email: e.target.value })} />
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor="l-pass">Password</FieldLabel>
-                        <Input id="l-pass" type="password" required autoComplete="current-password" value={login_.password} onChange={(e) => setLogin({ ...login_, password: e.target.value })} />
-                      </Field>
-                      {tab === 'login' && error && <FieldError>{error}</FieldError>}
-                      <LoadingButton type="submit" loading={loading}>Login</LoadingButton>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                        <button type="button" className="text-left underline" onClick={() => setLogin({ email: DEMO_EMAIL, password: DEMO_PASSWORD })}>
-                          Use demo account ({DEMO_EMAIL})
-                        </button>
-                        <Link to="/signup" className="font-semibold text-primary hover:underline">Create an account →</Link>
-                      </div>
-                    </FieldGroup>
-                  </form>
-                  </div>
-                )}
-              </TabsContent>
-              <TabsContent value="phone">
-                <motion.div key={otpSent ? 'otp-step' : 'phone-step'} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-                {!otpSent ? (
-                  <form onSubmit={onSendOtp} className="pt-2">
-                    <FieldGroup>
-                      <Field>
-                        <FieldLabel htmlFor="p-phone">Mobile Number</FieldLabel>
-                        <Input
-                          id="p-phone"
-                          type="tel"
-                          required
-                          placeholder="+91 98765 43210"
-                          value={phoneInput}
-                          onChange={(e) => setPhoneInput(e.target.value)}
-                        />
-                        <FieldDescription>Enter a 10-digit Indian mobile number or E.164 format (+91...).</FieldDescription>
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor="p-name">Full Name (for new accounts)</FieldLabel>
-                        <Input
-                          id="p-name"
-                          placeholder="e.g. Anuj Jha"
-                          value={phoneName}
-                          onChange={(e) => setPhoneName(e.target.value)}
-                        />
-                      </Field>
-                      {tab === 'phone' && error && <FieldError>{error}</FieldError>}
-                      <LoadingButton type="submit" loading={loading}>Send 6-Digit OTP</LoadingButton>
-                    </FieldGroup>
-                  </form>
-                ) : (
-                  <form onSubmit={onVerifyOtp} className="pt-2">
-                    <FieldGroup>
-                      {demoOtpHint && (
-                        <div className="rounded-lg border border-primary/30 bg-primary/10 p-3 text-xs">
-                          <p className="font-semibold text-foreground">Demo Mode OTP (Free Tier)</p>
-                          <p className="mt-0.5 text-muted-foreground">
-                            Your 6-digit verification code is <strong className="font-mono text-sm tracking-widest text-foreground">{demoOtpHint}</strong>
-                          </p>
+                        <Field>
+                          <FieldLabel htmlFor="l-email">Email</FieldLabel>
+                          <div className="relative">
+                            <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input id="l-email" type="email" required autoComplete="email" value={login_.email} onChange={(e) => setLogin({ ...login_, email: e.target.value })} className="pl-9" />
+                          </div>
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor="l-pass">Password</FieldLabel>
+                          <div className="relative">
+                            <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input id="l-pass" type="password" required autoComplete="current-password" value={login_.password} onChange={(e) => setLogin({ ...login_, password: e.target.value })} className="pl-9" />
+                          </div>
+                        </Field>
+                        {error && <FieldError>{error}</FieldError>}
+                        <LoadingButton type="submit" loading={loading} className="rounded-full">
+                          Sign In <ArrowRight className="size-4" />
+                        </LoadingButton>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                          <button type="button" className="text-left underline" onClick={() => setLogin({ email: DEMO_EMAIL, password: DEMO_PASSWORD })}>
+                            Use demo account ({DEMO_EMAIL})
+                          </button>
+                          <Link to="/signup" className="font-semibold text-primary hover:underline">Create an account →</Link>
                         </div>
-                      )}
+                      </FieldGroup>
+                    </form>
+                  </div>
+                ) : tab === 'phone' ? (
+                  !otpSent ? (
+                    <form onSubmit={onSendOtp} className="pt-1">
+                      <FieldGroup>
+                        <Field>
+                          <FieldLabel htmlFor="p-phone">Mobile Number</FieldLabel>
+                          <div className="relative">
+                            <Phone className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                              id="p-phone"
+                              type="tel"
+                              required
+                              placeholder="+91 98765 43210"
+                              value={phoneInput}
+                              onChange={(e) => setPhoneInput(e.target.value)}
+                              className="pl-9"
+                            />
+                          </div>
+                          <FieldDescription>Enter a valid 10-digit Indian mobile number or E.164 format (+91...).</FieldDescription>
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor="p-name">Full Name (for new accounts)</FieldLabel>
+                          <div className="relative">
+                            <User className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                              id="p-name"
+                              placeholder="e.g. Anuj Jha"
+                              value={phoneName}
+                              onChange={(e) => setPhoneName(e.target.value)}
+                              className="pl-9"
+                            />
+                          </div>
+                        </Field>
+                        {error && <FieldError>{error}</FieldError>}
+                        <LoadingButton type="submit" loading={loading} className="rounded-full">
+                          Send 6-Digit OTP <ArrowRight className="size-4" />
+                        </LoadingButton>
+                      </FieldGroup>
+                    </form>
+                  ) : (
+                    <form onSubmit={onVerifyOtp} className="pt-1">
+                      <FieldGroup>
+                        {demoOtpHint && (
+                          <div className="rounded-xl border border-primary/30 bg-primary/10 p-3 text-xs">
+                            <p className="font-semibold text-foreground">Demo Mode OTP (Free Tier)</p>
+                            <p className="mt-0.5 text-muted-foreground">
+                              Your 6-digit verification code is <strong className="font-mono text-sm tracking-widest text-foreground">{demoOtpHint}</strong>
+                            </p>
+                          </div>
+                        )}
+                        <Field>
+                          <FieldLabel htmlFor="p-otp">Enter 6-Digit OTP</FieldLabel>
+                          <Input
+                            id="p-otp"
+                            required
+                            autoFocus
+                            maxLength={6}
+                            placeholder="123456"
+                            className="font-mono tracking-widest"
+                            value={otpInput}
+                            onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          />
+                        </Field>
+                        {error && <FieldError>{error}</FieldError>}
+                        <LoadingButton type="submit" loading={loading} className="rounded-full">
+                          Verify OTP &amp; Sign In <ArrowRight className="size-4" />
+                        </LoadingButton>
+                        <button
+                          type="button"
+                          className="text-xs text-muted-foreground underline"
+                          onClick={() => { setOtpSent(false); setOtpInput(''); setDemoOtpHint(''); setError(''); }}
+                        >
+                          ← Change phone number or resend OTP
+                        </button>
+                      </FieldGroup>
+                    </form>
+                  )
+                ) : (
+                  <form onSubmit={onRegister} className="pt-1">
+                    <FieldGroup>
                       <Field>
-                        <FieldLabel htmlFor="p-otp">Enter 6-Digit OTP</FieldLabel>
-                        <Input
-                          id="p-otp"
-                          required
-                          autoFocus
-                          maxLength={6}
-                          placeholder="123456"
-                          className="font-mono tracking-widest"
-                          value={otpInput}
-                          onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        />
+                        <FieldLabel htmlFor="r-name">Full name</FieldLabel>
+                        <div className="relative">
+                          <User className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                          <Input id="r-name" required value={reg.name} onChange={(e) => setReg({ ...reg, name: e.target.value })} className="pl-9" />
+                        </div>
                       </Field>
-                      {tab === 'phone' && error && <FieldError>{error}</FieldError>}
-                      <LoadingButton type="submit" loading={loading}>Verify OTP &amp; Sign In</LoadingButton>
-                      <button
-                        type="button"
-                        className="text-xs text-muted-foreground underline"
-                        onClick={() => { setOtpSent(false); setOtpInput(''); setDemoOtpHint(''); setError(''); }}
-                      >
-                        ← Change phone number or resend OTP
-                      </button>
+                      <Field>
+                        <FieldLabel htmlFor="r-email">Email</FieldLabel>
+                        <div className="relative">
+                          <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                          <Input id="r-email" type="email" required value={reg.email} onChange={(e) => setReg({ ...reg, email: e.target.value })} className="pl-9" />
+                        </div>
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor="r-pass">Password</FieldLabel>
+                        <div className="relative">
+                          <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                          <Input id="r-pass" type="password" required minLength={8} value={reg.password} onChange={(e) => setReg({ ...reg, password: e.target.value })} className="pl-9" />
+                        </div>
+                        <FieldDescription>At least 8 characters.</FieldDescription>
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor="r-college">College</FieldLabel>
+                        <Select value={reg.college} onValueChange={(college) => setReg({ ...reg, college })}>
+                          <SelectTrigger id="r-college"><SelectValue /></SelectTrigger>
+                          <SelectContent>{COLLEGES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </Field>
+                      {error && <FieldError>{error}</FieldError>}
+                      <LoadingButton type="submit" loading={loading} className="rounded-full">
+                        Create account <ArrowRight className="size-4" />
+                      </LoadingButton>
                     </FieldGroup>
                   </form>
                 )}
-                </motion.div>
-              </TabsContent>
-              <TabsContent value="register">
-                <form onSubmit={onRegister}>
-                  <FieldGroup>
-                    <Field>
-                      <FieldLabel htmlFor="r-name">Full name</FieldLabel>
-                      <Input id="r-name" required value={reg.name} onChange={(e) => setReg({ ...reg, name: e.target.value })} />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="r-email">Email</FieldLabel>
-                      <Input id="r-email" type="email" required value={reg.email} onChange={(e) => setReg({ ...reg, email: e.target.value })} />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="r-pass">Password</FieldLabel>
-                      <Input id="r-pass" type="password" required minLength={8} value={reg.password} onChange={(e) => setReg({ ...reg, password: e.target.value })} />
-                      <FieldDescription>At least 8 characters.</FieldDescription>
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="r-college">College</FieldLabel>
-                      <Select value={reg.college} onValueChange={(college) => setReg({ ...reg, college })}>
-                        <SelectTrigger id="r-college"><SelectValue /></SelectTrigger>
-                        <SelectContent>{COLLEGES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-                      </Select>
-                    </Field>
-                    {tab === 'register' && error && <FieldError>{error}</FieldError>}
-                    <LoadingButton type="submit" loading={loading}>Create account</LoadingButton>
-                  </FieldGroup>
-                </form>
-              </TabsContent>
-            </Tabs>
+              </motion.div>
+            </AnimatePresence>
           </CardContent>
         </Card>
       </div>
