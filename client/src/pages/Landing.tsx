@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompanyLogo } from '@/components/common';
 import ScrollShowcase from '@/components/ScrollShowcase';
+import TiltCard from '@/components/TiltCard';
 import { COLLEGES, COMPANIES, COURSES, HACKATHONS, INTERNSHIPS, JOBS, ROLES } from '@/data/catalog';
 import { useStore } from '@/store';
 
@@ -222,18 +223,20 @@ export default function Landing() {
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f) => (
-              <Card key={f.title} className="transition hover:-translate-y-0.5 hover:shadow-md">
-                <CardHeader>
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-primary">
-                      <f.icon className="size-5" />
-                    </span>
-                    <Badge variant="outline" className="font-mono text-[10px]">{f.tag}</Badge>
-                  </div>
-                  <CardTitle className="text-lg">{f.title}</CardTitle>
-                  <CardDescription>{f.desc}</CardDescription>
-                </CardHeader>
-              </Card>
+              <TiltCard key={f.title}>
+                <Card className="h-full border-0 bg-transparent shadow-none">
+                  <CardHeader>
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-primary">
+                        <f.icon className="size-5" />
+                      </span>
+                      <Badge variant="outline" className="font-mono text-[10px]">{f.tag}</Badge>
+                    </div>
+                    <CardTitle className="text-lg">{f.title}</CardTitle>
+                    <CardDescription>{f.desc}</CardDescription>
+                  </CardHeader>
+                </Card>
+              </TiltCard>
             ))}
           </div>
         </section>
