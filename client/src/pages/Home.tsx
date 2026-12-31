@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CompanyLogo, UserAvatar, UserLink } from '@/components/common';
+import ActivityHeatmap from '@/components/ActivityHeatmap';
 import { ApplyButton, MatchBadge } from '@/components/listings';
 import { useToast } from '@/components/ui/toaster';
 import { ROLES } from '@/data/catalog';
@@ -252,6 +253,14 @@ export default function Home() {
             </form>
           </CardContent>
         </Card>
+
+        <div className="lg:col-span-3">
+          <ActivityHeatmap
+            sprintDates={state.sprints.filter((s) => s.userId === me?.id).map((s) => s.day)}
+            totalShipped={state.launches.filter((l) => l.author === me?.id).length}
+            streakDays={streak}
+          />
+        </div>
 
         <Card>
           <CardHeader>
