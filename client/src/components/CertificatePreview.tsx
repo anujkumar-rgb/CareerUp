@@ -1,4 +1,5 @@
-// Visual Official CareerUp Verified Certificate card with real scannable QR code embedded.
+// Official CareerUp Verified QR Certificate with interactive 3D pointer-tracking tilt & holographic foil shimmer.
+import { useState } from 'react';
 import { Award, CheckCircle2, QrCode, ShieldCheck } from 'lucide-react';
 import type { Certificate } from '@/data/types';
 import { CERT_THEMES, formatCertDate } from '@/lib/certificate';
@@ -12,19 +13,58 @@ interface Props {
 
 export default function CertificatePreview({ cert, qrDataUrl, verifyUrl, qrCaption = 'Scan for Student Details' }: Props) {
   const pal = CERT_THEMES[cert.theme] ?? CERT_THEMES.emerald;
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+
+  const onMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    setTilt({
+      rx: (0.5 - py) * 7,
+      ry: (px - 0.5) * 9,
+      gx: Math.round(px * 100),
+      gy: Math.round(py * 100),
+      active: true,
+    });
+  };
+
+  const onMouseLeave = () => setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
 
   return (
     <div
-      className="relative overflow-hidden rounded-2xl p-4 sm:p-7 shadow-lg transition-colors"
+      onMouseMove={onMouseMove}
+      onMouseLeave={onMouseLeave}
+      className="relative overflow-hidden rounded-2xl p-4 shadow-lg transition-[transform,box-shadow] duration-200 ease-out will-change-transform sm:p-7"
       style={{
         backgroundColor: pal.bg,
         border: `3px solid ${pal.borderOuter}`,
         color: pal.bodyText,
+        transform: tilt.active
+          ? `perspective(1200px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateY(-2px)`
+          : 'perspective(1200px) rotateX(0deg) rotateY(0deg)',
+        boxShadow: tilt.active
+          ? '0 24px 54px -22px rgba(16, 185, 129, 0.35), 0 10px 24px -10px rgba(0, 0, 0, 0.25)'
+          : undefined,
       }}
     >
+      {/* Interactive Holographic Foil Shimmer Overlay (tracks pointer coordinates) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-300"
+        style={{
+          opacity: tilt.active ? 0.55 : 0,
+          background: `
+            radial-gradient(420px circle at ${tilt.gx}% ${tilt.gy}%, rgba(255, 255, 255, 0.45), transparent 55%),
+            linear-gradient(${115 + (tilt.gx - 50) * 0.6}deg, transparent 15%, rgba(52, 211, 153, 0.22) 38%, rgba(56, 189, 248, 0.24) 50%, rgba(251, 191, 36, 0.22) 62%, transparent 85%)
+          `,
+          mixBlendMode: 'soft-light',
+        }}
+      />
+
       {/* Inner ornate border */}
       <div
-        className="relative flex flex-col gap-5 rounded-xl p-5 sm:p-7"
+        className="relative z-10 flex flex-col gap-5 rounded-xl p-5 sm:p-7"
         style={{ border: `1.5px solid ${pal.borderInner}` }}
       >
         {/* Decorative top accent stripe */}

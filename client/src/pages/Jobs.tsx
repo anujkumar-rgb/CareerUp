@@ -1,5 +1,6 @@
 // Jobs and Internships listing pages with search, filters, pagination and saved searches (FR6, FR7, FR29, FR26).
 import { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { BellPlus, RefreshCw, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,20 +9,42 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EmptyState, LoadingButton, PageHeader } from '@/components/common';
 import { InternshipCard, JobCard, Pagination, usePagination } from '@/components/listings';
+import { LUXURY_EASE, SPRING_SNAPPY } from '@/components/MotionPrimitives';
 import { useToast } from '@/components/ui/toaster';
 import { JOB_CATEGORIES, INTERNSHIP_CATEGORIES } from '@/data/catalog';
 import { matchPercent } from '@/lib/rules';
 import { useStore } from '@/store';
 import { cn } from '@/lib/utils';
 
-function Chips({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
+function Chips({ items, value, onChange, layoutKey }: { items: string[]; value: string; onChange: (v: string) => void; layoutKey: string }) {
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label="Category filter">
-      {['All', ...items].map((c) => (
-        <Button key={c} size="sm" variant={value === c ? 'default' : 'outline'} className={cn('rounded-full')} aria-pressed={value === c} onClick={() => onChange(c)}>
-          {c}
-        </Button>
-      ))}
+      {['All', ...items].map((c) => {
+        const active = value === c;
+        return (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(c)}
+            className={cn(
+              'relative rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+              active
+                ? 'text-primary-foreground'
+                : 'border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground',
+            )}
+          >
+            {active && (
+              <motion.span
+                layoutId={layoutKey}
+                transition={SPRING_SNAPPY}
+                className="absolute inset-0 rounded-full bg-primary shadow-xs"
+              />
+            )}
+            <span className="relative z-10">{c}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -91,7 +114,7 @@ export function Jobs() {
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input className="pl-9" placeholder="Search jobs, companies or skills…" value={q} onChange={(e) => { setQ(e.target.value); pg.setPage(1); }} aria-label="Search jobs" />
       </div>
-      <Chips items={JOB_CATEGORIES} value={category} onChange={(v) => { setCategory(v); pg.setPage(1); }} />
+      <Chips items={JOB_CATEGORIES} value={category} onChange={(v) => { setCategory(v); pg.setPage(1); }} layoutKey="jobs-cat-pill" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Select value={type} onValueChange={setType}>
           <SelectTrigger aria-label="Job type"><SelectValue placeholder="Type" /></SelectTrigger>
@@ -130,7 +153,16 @@ export function Jobs() {
       </div>
       <p className="text-sm text-muted-foreground">{filtered.length} jobs found</p>
       <div className="flex flex-col gap-3">
-        {pg.slice.map((j) => <JobCard key={j.id} job={j} />)}
+        {pg.slice.map((j, idx) => (
+          <motion.div
+            key={j.id}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: Math.min(idx, 8) * 0.045, ease: LUXURY_EASE }}
+          >
+            <JobCard job={j} />
+          </motion.div>
+        ))}
         {filtered.length === 0 && <EmptyState title="No jobs match these filters" hint="Try clearing a filter or searching a different keyword." />}
       </div>
       <Pagination {...pg} />
@@ -166,7 +198,7 @@ export function Internships() {
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input className="pl-9" placeholder="Search internships…" value={q} onChange={(e) => { setQ(e.target.value); pg.setPage(1); }} aria-label="Search internships" />
       </div>
-      <Chips items={INTERNSHIP_CATEGORIES} value={category} onChange={(v) => { setCategory(v); pg.setPage(1); }} />
+      <Chips items={INTERNSHIP_CATEGORIES} value={category} onChange={(v) => { setCategory(v); pg.setPage(1); }} layoutKey="internships-cat-pill" />
       <div className="max-w-xs">
         <Select value={location} onValueChange={setLocation}>
           <SelectTrigger aria-label="Location"><SelectValue placeholder="Location" /></SelectTrigger>
@@ -178,7 +210,16 @@ export function Internships() {
       </div>
       <p className="text-sm text-muted-foreground">{filtered.length} internships found</p>
       <div className="flex flex-col gap-3">
-        {pg.slice.map((i) => <InternshipCard key={i.id} item={i} />)}
+        {pg.slice.map((i, idx) => (
+          <motion.div
+            key={i.id}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: Math.min(idx, 8) * 0.045, ease: LUXURY_EASE }}
+          >
+            <InternshipCard item={i} />
+          </motion.div>
+        ))}
         {filtered.length === 0 && <EmptyState title="No internships match" hint="Try a different keyword or category." />}
       </div>
       <Pagination {...pg} />

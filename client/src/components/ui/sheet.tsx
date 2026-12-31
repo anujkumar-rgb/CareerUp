@@ -15,10 +15,10 @@ function SheetContent({
 }: React.ComponentProps<typeof SheetPrimitive.Content> & { side?: 'left' | 'right' }) {
   return (
     <SheetPrimitive.Portal>
-      <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs data-[state=open]:animate-in data-[state=open]:fade-in-0" />
       <SheetPrimitive.Content
         className={cn(
-          'fixed inset-y-0 z-50 flex h-full w-72 flex-col gap-4 bg-card shadow-lg data-[state=open]:animate-in',
+          'fixed inset-y-0 z-50 flex h-full w-72 flex-col gap-4 bg-card shadow-2xl duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=open]:animate-in',
           side === 'left'
             ? 'left-0 border-r data-[state=open]:slide-in-from-left'
             : 'right-0 border-l data-[state=open]:slide-in-from-right',

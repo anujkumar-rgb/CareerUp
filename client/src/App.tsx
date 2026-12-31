@@ -4,9 +4,10 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { StoreProvider, useStore } from '@/store';
 import { ToastProvider, useToast } from '@/components/ui/toaster';
 import { AppShell } from '@/components/layout/AppShell';
-import { Skeleton } from '@/components/ui/skeleton';
+import { JobCardSkeleton, ProfileHeaderSkeleton } from '@/components/ui/skeleton';
 import WaterDropOverlay from '@/components/WaterDropOverlay';
 import { RouteCurtain } from '@/components/MotionPrimitives';
+import { fireConfettiBurst } from '@/lib/confetti';
 import Auth from '@/pages/Auth';
 import Signup from '@/pages/Signup';
 import Landing from '@/pages/Landing';
@@ -70,6 +71,7 @@ function ApiErrorToasts() {
     const onCertAwarded = (e: Event) => {
       const cert = (e as CustomEvent<{ id?: string; field?: string; category?: string }>).detail;
       if (cert?.field) {
+        fireConfettiBurst();
         toast(`CareerUp auto-issued your ${cert.category ?? 'verified'} QR certificate for "${cert.field}" (${cert.id})!`, 'success');
       }
     };
@@ -85,10 +87,10 @@ function ApiErrorToasts() {
 
 function Loading() {
   return (
-    <div className="flex flex-col gap-3" aria-busy="true">
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-24 w-full" />
+    <div className="mx-auto flex max-w-6xl flex-col gap-4" aria-busy="true" aria-label="Loading content">
+      <ProfileHeaderSkeleton />
+      <JobCardSkeleton />
+      <JobCardSkeleton />
     </div>
   );
 }

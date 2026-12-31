@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { UserAvatar } from '@/components/common';
 import AgentChat from '@/components/AgentChat';
 import CommandPalette from '@/components/CommandPalette';
+import { LUXURY_EASE, SPRING_SNAPPY } from '@/components/MotionPrimitives';
 import { careerLevel } from '@/lib/rules';
 import { useStore } from '@/store';
 import type { AccentTheme } from '@/data/types';
@@ -39,7 +40,7 @@ function Logo() {
   );
 }
 
-function NavItems({ onNavigate }: { onNavigate?: () => void }) {
+function NavItems({ onNavigate, layoutPrefix = 'desktop' }: { onNavigate?: () => void; layoutPrefix?: string }) {
   const { me, state, userPoints } = useStore();
   const points = me ? userPoints(me.id) : 0;
   const lvl = careerLevel(points);
@@ -51,13 +52,24 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
-          isActive && 'bg-accent font-semibold text-accent-foreground',
+          'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-accent-foreground',
+          isActive && 'font-semibold text-accent-foreground',
         )
       }
     >
-      <n.icon className="size-4 shrink-0" />
-      <span className="truncate">{n.label}</span>
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <motion.span
+              layoutId={`${layoutPrefix}-sidebar-active`}
+              transition={SPRING_SNAPPY}
+              className="absolute inset-0 rounded-lg bg-accent"
+            />
+          )}
+          <n.icon className="relative z-10 size-4 shrink-0" />
+          <span className="relative z-10 truncate">{n.label}</span>
+        </>
+      )}
     </NavLink>
   );
   return (
@@ -278,15 +290,15 @@ export function AppShell() {
               <SheetTitle><Logo /></SheetTitle>
               <SheetDescription className="sr-only">Site navigation</SheetDescription>
             </SheetHeader>
-            <div className="p-3 pt-0"><NavItems onNavigate={() => setOpen(false)} /></div>
+            <div className="p-3 pt-0"><NavItems layoutPrefix="mobile" onNavigate={() => setOpen(false)} /></div>
           </SheetContent>
         </Sheet>
         <main className="min-w-0 flex-1 p-4 md:p-6">
           <motion.div
             key={pathname}
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            transition={{ duration: 0.24, ease: LUXURY_EASE }}
             className="mx-auto flex max-w-6xl flex-col gap-6"
           >
             <Outlet />

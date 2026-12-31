@@ -246,6 +246,53 @@
   animation: dotted-flow 1.8s linear infinite;
 }
 
+/* Shimmer Skeleton Loader & Spring Modal Physics (GPU transform + opacity only) */
+@keyframes careerup-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes careerup-dialog-spring {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.93);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.012);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklch, var(--foreground) 8%, transparent) 50%,
+      transparent 100%
+    );
+    animation: careerup-shimmer 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .dialog-spring-in[data-state='open'] {
+    animation: careerup-dialog-spring 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
 @supports not (scrollbar-color: auto) {
   * {
     scrollbar-width: auto;

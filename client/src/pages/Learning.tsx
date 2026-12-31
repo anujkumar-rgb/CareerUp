@@ -2,6 +2,7 @@
 // hands-on practice tasks, curated official sources, and working code snippets (FR9).
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { motion } from 'motion/react';
 import {
   Award, BookOpen, Calendar, Check, CheckCircle2, Clock, Code2, Copy, ExternalLink as Ext, ListVideo, MessageCircle, Play,
   Search, Sparkles, Terminal, Video, X,
@@ -10,8 +11,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Progress } from '@/components/ui/progress';
 import { AddToListButton, EmptyState, PageHeader } from '@/components/common';
+import ProgressRing from '@/components/ProgressRing';
+import { LUXURY_EASE, SPRING_SNAPPY } from '@/components/MotionPrimitives';
+import { fireConfettiBurst } from '@/lib/confetti';
 import { COURSES, COURSE_CATEGORIES } from '@/data/catalog';
 import { useStore } from '@/store';
 import { useToast } from '@/components/ui/toaster';
@@ -105,10 +108,17 @@ export default function Learning() {
 
       <Card>
         <CardContent className="flex flex-wrap items-center gap-4">
-          <BookOpen className="size-6 shrink-0 text-primary" />
+          <ProgressRing
+            value={COURSES.length ? Math.round((done / COURSES.length) * 100) : 0}
+            size={64}
+            strokeWidth={5.5}
+            label="Overall course completion"
+          />
           <div className="min-w-[200px] flex-1">
-            <p className="text-sm font-medium">{done} of {COURSES.length} courses completed</p>
-            <Progress value={COURSES.length ? Math.round((done / COURSES.length) * 100) : 0} className="mt-2" aria-label="Course completion" />
+            <p className="text-base font-semibold">{done} of {COURSES.length} courses completed</p>
+            <p className="text-xs text-muted-foreground">
+              Finish any course to animate your mastery ring and unlock skill XP &amp; verified certificates.
+            </p>
           </div>
           {!activeCourse && COURSES[0] && (
             <Button size="sm" onClick={() => openCourse(COURSES[0])}>
@@ -426,21 +436,49 @@ export default function Learning() {
         <Input className="pl-9" placeholder="Search courses, videos, notes, or skills…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search courses" />
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Category filter">
-        {['All', ...COURSE_CATEGORIES].map((c) => (
-          <Button key={c} size="sm" className="rounded-full" variant={category === c ? 'default' : 'outline'} aria-pressed={category === c} onClick={() => setCategory(c)}>
-            {c}
-          </Button>
-        ))}
+        {['All', ...COURSE_CATEGORIES].map((c) => {
+          const active = category === c;
+          return (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setCategory(c)}
+              className={`relative rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                active
+                  ? 'text-primary-foreground'
+                  : 'border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="learning-cat-pill"
+                  transition={SPRING_SNAPPY}
+                  className="absolute inset-0 rounded-full bg-primary shadow-xs"
+                />
+              )}
+              <span className="relative z-10">{c}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Course Cards Grid with Real YouTube Thumbnails & Topic Previews */}
+      {/* Course Cards Grid with Real YouTube Thumbnails, Circular Progress Rings & Staggered Cascade */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {list.map((c) => {
+        {list.map((c, idx) => {
           const status = progress[c.id];
+          const ringPct = status === 'completed' ? 100 : status === 'started' ? 45 : 0;
           const isPlaying = activeCourse?.id === c.id;
           const vidCount = c.videos?.length ?? (c.videoId ? 1 : 0);
           return (
-            <Card key={c.id} className={isPlaying ? 'border-primary ring-2 ring-primary/20' : ''}>
+            <motion.div
+              key={c.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.32, delay: Math.min(idx, 8) * 0.045, ease: LUXURY_EASE }}
+              className="h-full"
+            >
+            <Card className={`h-full ${isPlaying ? 'border-primary ring-2 ring-primary/20' : ''}`}>
               <CardContent className="flex h-full flex-col gap-3">
                 <button
                   type="button"
@@ -476,8 +514,13 @@ export default function Learning() {
                 </button>
 
                 <div className="flex-1">
-                  <p className="font-semibold leading-snug">{c.title}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{c.provider} · {c.level} · {c.category}</p>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold leading-snug">{c.title}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{c.provider} · {c.level} · {c.category}</p>
+                    </div>
+                    <ProgressRing value={ringPct} size={42} strokeWidth={3.5} label={`${c.title} progress`} />
+                  </div>
                   {c.summary && (
                     <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                       {c.summary}
@@ -497,7 +540,15 @@ export default function Learning() {
                       <CheckCircle2 className="size-3.5" /> Done
                     </Button>
                   ) : (
-                    <Button size="sm" variant="outline" onClick={() => { setCourseProgress(c.id, 'completed'); toast('Course marked as completed'); }}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={(e) => {
+                        setCourseProgress(c.id, 'completed');
+                        fireConfettiBurst(e.clientX, e.clientY);
+                        toast('Course marked as completed!');
+                      }}
+                    >
                       Mark complete
                     </Button>
                   )}
@@ -506,6 +557,7 @@ export default function Learning() {
                 {status === 'started' && <Badge variant="warning" className="w-fit">In progress</Badge>}
               </CardContent>
             </Card>
+            </motion.div>
           );
         })}
       </div>
