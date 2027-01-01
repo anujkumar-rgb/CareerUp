@@ -5,13 +5,15 @@
 // - Smooth camera fly-to (position + lookAt lerp) on 3D node or 2D pill click
 // - Clickable legend pills (Mastered / Gap / Bonus) dimming peers to 0.15 opacity & boosting bloom
 // - Depth-scaled, collision-nudged 2D screen-space labels (prevents overlapping skill pills)
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { Maximize2, Pause, Play, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '@/components/ui/button';
+import { LUXURY_EASE } from '@/components/MotionPrimitives';
 import { cn } from '@/lib/utils';
 import type { AccentTheme } from '@/data/types';
 
@@ -30,6 +32,7 @@ interface SkillGraph3DProps {
   accent?: AccentTheme;
   selectedSkill?: string | null;
   onSelectSkill?: (skill: string, status: SkillNodeStatus) => void;
+  inspectorCard?: ReactNode;
   heightClass?: string;
   className?: string;
 }
@@ -48,7 +51,8 @@ export default function SkillGraph3D({
   accent = 'emerald',
   selectedSkill,
   onSelectSkill,
-  heightClass = 'h-[400px]',
+  inspectorCard,
+  heightClass = 'h-[430px]',
   className,
 }: SkillGraph3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -71,7 +75,7 @@ export default function SkillGraph3D({
   const [fallback, setFallback] = useState(false);
 
   // Camera orbit + smooth lookAt focus rig shared across toolbar buttons, label clicks & 3D clicks
-  const controlsRef = useRef({ zoom: 8.8, yaw: 0.35, pitch: 0.28 });
+  const controlsRef = useRef({ zoom: 9.8, yaw: 0.38, pitch: 0.36 });
   const focusTargetRef = useRef(new THREE.Vector3(0, 0, 0));
   const nodePosMapRef = useRef<Record<string, THREE.Vector3>>({});
 
@@ -80,14 +84,14 @@ export default function SkillGraph3D({
     if (!pos) return;
     focusTargetRef.current.copy(pos).multiplyScalar(0.55);
     controlsRef.current.yaw = Math.atan2(pos.x, pos.z);
-    controlsRef.current.pitch = Math.max(-0.5, Math.min(0.65, Math.atan2(pos.y, Math.hypot(pos.x, pos.z)) + 0.14));
-    controlsRef.current.zoom = 6.4;
+    controlsRef.current.pitch = Math.max(-0.5, Math.min(0.65, Math.atan2(pos.y, Math.hypot(pos.x, pos.z)) + 0.16));
+    controlsRef.current.zoom = 6.8;
     setAutoRotate(false);
   };
 
   const resetCamera = () => {
     focusTargetRef.current.set(0, 0, 0);
-    controlsRef.current = { zoom: 8.8, yaw: 0.35, pitch: 0.28 };
+    controlsRef.current = { zoom: 9.8, yaw: 0.38, pitch: 0.36 };
     setFilterStatus(null);
     setAutoRotate(true);
   };
@@ -222,17 +226,17 @@ export default function SkillGraph3D({
     world.add(coreCage);
 
     // Orbital guide rings (inner = matched, outer = missing/extra)
-    const innerGuideGeo = track(new THREE.TorusGeometry(2.35, 0.012, 12, 96));
-    const innerGuideMat = track(new THREE.MeshBasicMaterial({ color: palette.matched, transparent: true, opacity: 0.25 }));
+    const innerGuideGeo = track(new THREE.TorusGeometry(2.55, 0.009, 12, 110));
+    const innerGuideMat = track(new THREE.MeshBasicMaterial({ color: palette.matched, transparent: true, opacity: 0.22 }));
     const innerGuide = new THREE.Mesh(innerGuideGeo, innerGuideMat);
     innerGuide.rotation.x = Math.PI / 2;
     world.add(innerGuide);
 
-    const outerGuideGeo = track(new THREE.TorusGeometry(3.45, 0.012, 12, 110));
-    const outerGuideMat = track(new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.2 }));
+    const outerGuideGeo = track(new THREE.TorusGeometry(3.75, 0.009, 12, 120));
+    const outerGuideMat = track(new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.18 }));
     const outerGuide = new THREE.Mesh(outerGuideGeo, outerGuideMat);
     outerGuide.rotation.x = Math.PI / 2;
-    outerGuide.rotation.y = 0.22;
+    outerGuide.rotation.y = 0.2;
     world.add(outerGuide);
 
     // Skill Node Meshes + Connector Beams + Data-Packet Pulses + Gap Sonar Rings
@@ -259,12 +263,12 @@ export default function SkillGraph3D({
     const pickables: THREE.Mesh[] = [];
     const posMap: Record<string, THREE.Vector3> = {};
 
-    const matchedGeo = track(new THREE.SphereGeometry(0.24, 18, 18));
-    const missingGeo = track(new THREE.OctahedronGeometry(0.28, 0));
-    const extraGeo = track(new THREE.DodecahedronGeometry(0.2, 0));
-    const haloGeo = track(new THREE.RingGeometry(0.32, 0.39, 24));
-    const sonarGeo = track(new THREE.RingGeometry(0.36, 0.44, 32));
-    const packetGeo = track(new THREE.SphereGeometry(0.055, 8, 8));
+    const matchedGeo = track(new THREE.SphereGeometry(0.22, 20, 20));
+    const missingGeo = track(new THREE.OctahedronGeometry(0.26, 0));
+    const extraGeo = track(new THREE.DodecahedronGeometry(0.17, 0));
+    const haloGeo = track(new THREE.RingGeometry(0.28, 0.305, 36));
+    const sonarGeo = track(new THREE.RingGeometry(0.32, 0.355, 40));
+    const packetGeo = track(new THREE.SphereGeometry(0.05, 8, 8));
 
     const groups: Record<SkillNodeStatus, SkillNodeDatum[]> = {
       matched: nodes.filter((n) => n.status === 'matched'),
@@ -305,7 +309,7 @@ export default function SkillGraph3D({
           color,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.28,
+          opacity: isMatched ? 0.28 : isMissing ? 0.36 : 0.16,
         }));
         const halo = new THREE.Mesh(haloGeo, haloMat);
         halo.position.copy(basePos);
@@ -370,9 +374,9 @@ export default function SkillGraph3D({
       });
     };
 
-    placeRing(groups.matched, 2.35, 0.75, 0.2);
-    placeRing(groups.missing, 3.45, 1.05, 0.85);
-    placeRing(groups.extra, 4.05, 1.32, 1.55);
+    placeRing(groups.matched, 2.55, 0.65, 0.25);
+    placeRing(groups.missing, 3.75, 0.95, 1.05);
+    placeRing(groups.extra, 4.55, 1.35, 1.75);
     nodePosMapRef.current = posMap;
 
     // Drag-to-orbit + raycasting
@@ -597,7 +601,15 @@ export default function SkillGraph3D({
         );
         item.haloMat.opacity = THREE.MathUtils.lerp(
           item.haloMat.opacity,
-          isFilteredOut ? 0.05 : active ? 0.9 : isHighlightedByFilter ? 0.55 : 0.25,
+          isFilteredOut
+            ? 0.04
+            : active
+              ? 0.88
+              : isHighlightedByFilter
+                ? 0.48
+                : item.datum.status === 'extra'
+                  ? 0.15
+                  : 0.28,
           lerpAlpha,
         );
 
@@ -622,26 +634,52 @@ export default function SkillGraph3D({
         }
       }
 
-      // Depth-sort projected labels & gently separate colliding foreground/background pills
+      // Multi-pass 2D AABB repulsion solver so labels never overlap each other or HUD bars
       labelLayout.sort((a, b) => a.z - b.z);
-      const placed: { x: number; y: number }[] = [];
-      for (let i = 0; i < labelLayout.length; i += 1) {
-        const lbl = labelLayout[i];
-        let yAdj = lbl.y;
-        for (const p of placed) {
-          if (Math.abs(lbl.x - p.x) < 74 && Math.abs(yAdj - p.y) < 22) {
-            yAdj = p.y + (yAdj >= p.y ? 22 : -22);
+      const boxes = labelLayout.map((lbl) => ({
+        lbl,
+        x: Math.max(52, Math.min(cw - 52, lbl.x)),
+        y: Math.max(60, Math.min(ch - 54, lbl.y)),
+        hw: Math.max(34, lbl.name.length * 3.6 + 14),
+        hh: 13,
+      }));
+
+      for (let pass = 0; pass < 3; pass += 1) {
+        for (let i = 0; i < boxes.length; i += 1) {
+          for (let j = i + 1; j < boxes.length; j += 1) {
+            const a = boxes[i];
+            const b = boxes[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const overlapX = (a.hw + b.hw + 8) - Math.abs(dx);
+            const overlapY = (a.hh + b.hh + 5) - Math.abs(dy);
+            if (overlapX > 0 && overlapY > 0) {
+              // Push the deeper (background) label cleanly away vertically, with slight horizontal spread
+              const dirY = dy >= 0 ? 1 : -1;
+              b.y += dirY * (overlapY + 2);
+              if (Math.abs(dx) < 16) {
+                b.x += (j % 2 === 0 ? 1 : -1) * Math.min(18, overlapX * 0.35);
+              }
+            }
           }
         }
-        placed.push({ x: lbl.x, y: yAdj });
+        // Keep inside safe viewport bounds after each pass
+        for (const box of boxes) {
+          box.x = Math.max(box.hw + 8, Math.min(cw - box.hw - 8, box.x));
+          box.y = Math.max(60, Math.min(ch - 54, box.y));
+        }
+      }
 
+      for (let i = 0; i < boxes.length; i += 1) {
+        const { lbl, x, y } = boxes[i];
+        const isSel = lbl.name === selectedSkillRef.current;
         // Depth cueing: closer pills crisp & larger, rear pills softer so labels never clash
         const depthFactor = THREE.MathUtils.clamp((1 - lbl.z) * 1.4, 0, 1);
-        const pillScale = lbl.name === selectedSkillRef.current ? 1.06 : 0.86 + depthFactor * 0.14;
-        const baseAlpha = lbl.dimmed ? 0.18 : 0.56 + depthFactor * 0.44;
-        lbl.el.style.zIndex = String(100 - i);
+        const pillScale = isSel ? 1.08 : 0.88 + depthFactor * 0.12;
+        const baseAlpha = lbl.dimmed ? 0.16 : isSel ? 1 : 0.68 + depthFactor * 0.32;
+        lbl.el.style.zIndex = String(isSel ? 140 : 100 - i);
         lbl.el.style.opacity = lbl.inFront ? String(Number(baseAlpha.toFixed(2))) : '0';
-        lbl.el.style.transform = `translate3d(${lbl.x.toFixed(1)}px, ${yAdj.toFixed(1)}px, 0) translateX(-50%) scale(${pillScale.toFixed(2)})`;
+        lbl.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateX(-50%) scale(${pillScale.toFixed(2)})`;
       }
 
       if (composer) composer.render();
@@ -756,20 +794,44 @@ export default function SkillGraph3D({
                   onSelectSkill?.(node.name, node.status);
                 }}
                 className={cn(
-                  'pointer-events-auto absolute top-0 left-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium whitespace-nowrap backdrop-blur-xs transition-colors',
-                  node.status === 'matched' && 'border-emerald-400/40 bg-emerald-950/80 text-emerald-200 hover:border-emerald-300',
-                  node.status === 'missing' && 'border-amber-400/50 bg-amber-950/85 text-amber-200 hover:border-amber-300',
-                  node.status === 'extra' && 'border-sky-400/40 bg-sky-950/80 text-sky-200 hover:border-sky-300',
+                  'pointer-events-auto absolute top-0 left-0 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium whitespace-nowrap shadow-sm backdrop-blur-md transition-colors',
+                  node.status === 'matched' && 'border-emerald-400/45 bg-slate-950/90 text-emerald-200 hover:border-emerald-300',
+                  node.status === 'missing' && 'border-amber-400/55 bg-slate-950/92 text-amber-200 hover:border-amber-300',
+                  node.status === 'extra' && 'border-sky-400/40 bg-slate-950/88 text-sky-200 hover:border-sky-300',
                   active && 'ring-1 ring-white',
                 )}
                 style={{ opacity: 0 }}
               >
+                <span
+                  className={cn(
+                    'size-1.5 rounded-full',
+                    node.status === 'matched' && 'bg-emerald-400',
+                    node.status === 'missing' && 'bg-amber-400',
+                    node.status === 'extra' && 'bg-sky-400',
+                  )}
+                />
                 {node.name}
               </button>
             );
           })}
         </div>
       )}
+
+      {/* Floating HUD Node-Inspector Overlay Card on Node Click */}
+      <AnimatePresence mode="wait">
+        {inspectorCard && (
+          <motion.div
+            key={selectedSkill ?? 'inspector'}
+            initial={{ opacity: 0, x: 16, scale: 0.96 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 12, scale: 0.96 }}
+            transition={{ duration: 0.24, ease: LUXURY_EASE }}
+            className="pointer-events-auto absolute top-14 right-3 z-30 w-[260px] max-w-[calc(100%-24px)]"
+          >
+            {inspectorCard}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Fallback message if WebGL unavailable */}
       {fallback && (

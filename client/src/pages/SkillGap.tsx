@@ -1,8 +1,7 @@
 // Skill Gap Analyzer with interactive Three.js 3D Skill Galaxy (FR17, NFR9).
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
-import { Check, ExternalLink as Ext, Play, Plus, X } from 'lucide-react';
+import { Check, ExternalLink as Ext, Play, Plus, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,7 +9,6 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { PageHeader } from '@/components/common';
-import { LUXURY_EASE } from '@/components/MotionPrimitives';
 import { fireConfettiBurst } from '@/lib/confetti';
 import { useToast } from '@/components/ui/toaster';
 import { COURSES, ROLES } from '@/data/catalog';
@@ -32,6 +30,85 @@ export default function SkillGap() {
   const extraSkills = me.skills.filter((s) => !target.skills.some((req) => req.toLowerCase() === s.toLowerCase()));
   const selectedCourses = selected ? coursesForSkill(selected.skill, COURSES) : [];
   const selectedIsMissing = selected ? gap.missing.includes(selected.skill) : false;
+  const selectedIsMatched = selected ? gap.matched.includes(selected.skill) : false;
+  const matchBoost = Math.max(5, Math.round(100 / Math.max(1, target.skills.length)));
+
+  const inspectorCard = selected ? (
+    <div className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/92 p-3.5 text-slate-100 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-md">
+      <span className="pointer-events-none absolute top-1.5 left-1.5 h-2 w-2 border-t border-l border-emerald-400/60" aria-hidden="true" />
+      <span className="pointer-events-none absolute right-1.5 bottom-1.5 h-2 w-2 border-r border-b border-emerald-400/60" aria-hidden="true" />
+
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-mono text-[9px] tracking-[0.14em] text-slate-400 uppercase">NODE INSPECTOR</p>
+          <p className="mt-0.5 truncate text-base font-bold tracking-tight text-white">{selected.skill}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setSelected(null)}
+          aria-label="Close node inspector"
+          className="rounded-md p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+        >
+          <X className="size-3.5" />
+        </button>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <span
+          className={
+            selectedIsMissing
+              ? 'inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-300'
+              : selectedIsMatched
+                ? 'inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300'
+                : 'inline-flex items-center gap-1 rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300'
+          }
+        >
+          {selectedIsMissing ? 'Skill Gap Beacon' : selectedIsMatched ? 'Mastered Node' : 'Bonus Skill'}
+        </span>
+        {selectedIsMissing && (
+          <span className="font-mono text-[10px] text-emerald-300">+{matchBoost}% match</span>
+        )}
+      </div>
+
+      <p className="mt-2 text-[11px] leading-relaxed text-slate-300">
+        {selectedIsMissing
+          ? `Required for ${target.name}. Unlock this node to boost your readiness score.`
+          : selectedIsMatched
+            ? `Verified core requirement for ${target.name}.`
+            : `Differentiator skill beyond the core ${target.name} baseline.`}
+      </p>
+
+      {selectedCourses.length > 0 && (
+        <div className="mt-2.5 flex flex-col gap-1.5">
+          {selectedCourses.slice(0, 2).map((c) => (
+            <Link
+              key={c.id}
+              to={`/learning?course=${c.id}`}
+              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-[11px] font-medium text-emerald-200 transition hover:border-emerald-400/40 hover:bg-emerald-500/15"
+            >
+              <Play className="size-3 shrink-0 text-emerald-400" />
+              <span className="truncate">{c.title}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {selectedIsMissing && (
+        <Button
+          size="sm"
+          className="mt-3 h-8 w-full gap-1.5 rounded-lg bg-emerald-500 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+          onClick={(e) => {
+            addSkill(selected.skill);
+            fireConfettiBurst(e.clientX, e.clientY);
+            setSelected({ skill: selected.skill, status: 'matched' });
+            toast(`Added ${selected.skill} to your profile — 3D node updated!`);
+          }}
+        >
+          <Sparkles className="size-3.5" /> Mark as Mastered
+        </Button>
+      )}
+    </div>
+  ) : null;
 
   return (
     <>
@@ -54,7 +131,7 @@ export default function SkillGap() {
       </Card>
 
       {/* Interactive Three.js 3D Skill Galaxy */}
-      <Suspense fallback={<div className="h-[380px] rounded-xl border bg-slate-950" />}>
+      <Suspense fallback={<div className="h-[430px] rounded-xl border bg-slate-950" />}>
         <SkillGraph3D
           centerLabel={`${target.name} · ${gap.match}% Match`}
           matched={gap.matched}
@@ -63,71 +140,9 @@ export default function SkillGap() {
           accent={accent}
           selectedSkill={selected?.skill ?? null}
           onSelectSkill={(skill, status) => setSelected({ skill, status })}
+          inspectorCard={inspectorCard}
         />
       </Suspense>
-
-      <AnimatePresence mode="wait">
-        {selected && (
-          <motion.div
-            key={selected.skill}
-            initial={{ opacity: 0, y: 10, scale: 0.99 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.99 }}
-            transition={{ duration: 0.24, ease: LUXURY_EASE }}
-          >
-            <Card className="border-primary/40 bg-secondary/40 shadow-sm">
-              <CardContent className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-muted-foreground uppercase">Focused 3D Skill Node</span>
-                    <Badge variant={selectedIsMissing ? 'destructive' : 'success'}>
-                      {selectedIsMissing ? 'Skill Gap Beacon' : 'Mastered'}
-                    </Badge>
-                  </div>
-                  <p className="text-lg font-bold tracking-tight">{selected.skill}</p>
-                  {selectedCourses.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      {selectedCourses.slice(0, 2).map((c) => (
-                        <Button key={c.id} size="sm" variant="outline" className="h-7 gap-1.5 rounded-full text-xs" asChild>
-                          <Link to={`/learning?course=${c.id}`}>
-                            <Play className="size-3 text-primary" /> {c.title}
-                          </Link>
-                        </Button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  {selectedIsMissing && (
-                    <Button
-                      size="sm"
-                      className="rounded-full"
-                      onClick={(e) => {
-                        addSkill(selected.skill);
-                        fireConfettiBurst(e.clientX, e.clientY);
-                        setSelected({ skill: selected.skill, status: 'matched' });
-                        toast(`Added ${selected.skill} to your profile — 3D node updated!`);
-                      }}
-                    >
-                      <Plus className="size-4" /> Mark as Mastered
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="size-8 rounded-full"
-                    aria-label="Clear focused skill"
-                    onClick={() => setSelected(null)}
-                  >
-                    <X className="size-4" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
