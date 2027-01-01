@@ -136,33 +136,37 @@ export default function Home() {
   return (
     <>
       {/* Hero Command Center with Live Readiness Telemetry HUD */}
-      <section className="careerup-hero relative overflow-hidden rounded-2xl p-6 text-primary-foreground shadow-sm md:p-8">
-        <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_310px] lg:items-center">
-          <div className="flex flex-col gap-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex flex-col gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="border-white/25 bg-white/15 text-white hover:bg-white/20">
-                    <Zap className="size-3.5" /> Level {lvl.level} · {lvl.title}
-                  </Badge>
-                  <Badge className="border-white/25 bg-white/15 text-white hover:bg-white/20">
-                    <Flame className="size-3.5 text-amber-300" /> {streak}-day streak
-                  </Badge>
-                </div>
-                <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
-                  Hey {firstName}, ready to ship today?
-                </h1>
-                <p className="max-w-xl text-sm opacity-90 md:text-base">
-                  Your personal Career Command Center — track readiness, log daily sprints, boost student builds, and practice live with peers.
-                </p>
+      <section
+        className="relative overflow-hidden rounded-2xl border border-emerald-400/20 bg-gradient-to-br from-[#06211a] via-[#083326] to-[#0b4735] p-5 text-white shadow-[0_18px_48px_-24px_rgba(4,24,18,0.85)] md:p-6"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 82% 18%, rgba(52,211,153,0.18), transparent 46%), linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(135deg, #06211a 0%, #083326 52%, #0b4735 100%)',
+          backgroundSize: '100% 100%, 28px 28px, 28px 28px, 100% 100%',
+        }}
+      >
+        <div className="relative z-10 grid gap-5 md:grid-cols-[minmax(0,1fr)_292px] md:items-center xl:grid-cols-[minmax(0,1fr)_316px]">
+          <div className="flex min-w-0 flex-col gap-4">
+            {/* Compact top bar: status badges + right-aligned Target Role selector */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className="border-emerald-300/25 bg-emerald-400/15 text-emerald-100 hover:bg-emerald-400/20">
+                  <Zap className="size-3.5 text-emerald-300" /> Level {lvl.level} · {lvl.title}
+                </Badge>
+                <Badge className="border-amber-300/25 bg-amber-400/12 text-amber-100 hover:bg-amber-400/20">
+                  <Flame className="size-3.5 text-amber-300" /> {streak}-day streak
+                </Badge>
               </div>
-              <div className="flex min-w-52 flex-col gap-1.5 rounded-xl bg-white/12 p-3 backdrop-blur-xs">
-                <span className="text-[11px] font-semibold tracking-wider uppercase opacity-80">Target Role Track</span>
+
+              <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/25 px-2.5 py-1 backdrop-blur-xs">
+                <span className="font-mono text-[10px] font-semibold tracking-wider text-emerald-200/80 uppercase">Track</span>
                 <Select
                   value={targetRoleName}
                   onValueChange={(v) => { updateProfile({ targetRole: v }); toast(`Target role set to ${v}`); }}
                 >
-                  <SelectTrigger className="border-white/25 bg-white/15 text-white [&>svg]:text-white" aria-label="Target role">
+                  <SelectTrigger
+                    className="h-7 w-auto min-w-[152px] border-0 bg-transparent px-1.5 text-xs font-semibold text-white shadow-none focus:ring-0 [&>svg]:text-emerald-200"
+                    aria-label="Target role"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -172,42 +176,60 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl bg-white/10 p-4 backdrop-blur-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="inline-flex items-center gap-1.5 font-semibold"><Target className="size-4" /> {targetRoleName} Readiness</span>
-                <span className="font-bold">{gap.match}% ready ({gap.matched.length}/{gap.matched.length + gap.missing.length} skills)</span>
-              </div>
-              <div className="h-2.5 overflow-hidden rounded-full bg-white/20">
-                <div className="h-full rounded-full bg-amber-300 transition-all" style={{ width: `${gap.match}%` }} />
-              </div>
-              {gap.missing.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
-                  <span className="opacity-85">Next skills to unlock:</span>
-                  {gap.missing.slice(0, 4).map((s) => (
-                    <Link key={s} to="/skill-gap" className="rounded-full bg-white/18 px-2.5 py-0.5 font-medium transition hover:bg-white/30">
-                      + {s}
-                    </Link>
-                  ))}
-                </div>
-              )}
+            {/* Headline & concise value line */}
+            <div className="flex flex-col gap-1.5">
+              <h1 className="text-2xl font-extrabold tracking-tight text-white md:text-3xl">
+                Hey {firstName}, ready to ship today?
+              </h1>
+              <p className="max-w-xl text-sm text-emerald-50/80">
+                Your Career Command Center — log daily sprints, close role gaps, boost student builds, and practice live.
+              </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Link to="/campus" className="rounded-xl bg-white/12 p-3 transition hover:bg-white/20">
-                <p className="text-xs opacity-80">Builder XP & Rank</p>
-                <p className="mt-1 text-2xl font-extrabold">{points} <span className="text-sm font-medium opacity-85">(#{campusRank})</span></p>
+            {/* Compact missing-skill unlock pills (only when gaps remain) */}
+            {gap.missing.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="inline-flex items-center gap-1 font-mono text-[10px] tracking-wider text-emerald-200/75 uppercase">
+                  <Target className="size-3 text-amber-300" /> Unlock next:
+                </span>
+                {gap.missing.slice(0, 4).map((s) => (
+                  <Link
+                    key={s}
+                    to="/skill-gap"
+                    className="rounded-full border border-amber-300/30 bg-amber-400/12 px-2.5 py-0.5 font-medium text-amber-100 transition hover:border-amber-300/60 hover:bg-amber-400/20"
+                  >
+                    + {s}
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            {/* Deduplicated 3-column KPI strip (Readiness % lives in the Telemetry HUD) */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <Link
+                to="/campus"
+                className="rounded-xl border border-white/12 bg-white/[0.06] px-3.5 py-2.5 transition hover:border-emerald-300/35 hover:bg-white/[0.1]"
+              >
+                <p className="text-[11px] text-emerald-100/75">Builder XP & Rank</p>
+                <p className="mt-0.5 text-xl font-extrabold tabular-nums md:text-2xl">
+                  {points} <span className="text-xs font-semibold text-emerald-300">(#{campusRank})</span>
+                </p>
               </Link>
-              <Link to="/skill-gap" className="rounded-xl bg-white/12 p-3 transition hover:bg-white/20">
-                <p className="text-xs opacity-80">Role Skill Match</p>
-                <p className="mt-1 text-2xl font-extrabold">{gap.match}%</p>
+              <Link
+                to="/tracker"
+                className="rounded-xl border border-white/12 bg-white/[0.06] px-3.5 py-2.5 transition hover:border-emerald-300/35 hover:bg-white/[0.1]"
+              >
+                <p className="text-[11px] text-emerald-100/75">Active Pipeline</p>
+                <p className="mt-0.5 text-xl font-extrabold tabular-nums md:text-2xl">
+                  {pipelineActive} <span className="text-xs font-medium text-emerald-100/75">roles</span>
+                </p>
               </Link>
-              <Link to="/tracker" className="rounded-xl bg-white/12 p-3 transition hover:bg-white/20">
-                <p className="text-xs opacity-80">Active Pipeline</p>
-                <p className="mt-1 text-2xl font-extrabold">{pipelineActive} <span className="text-sm font-medium opacity-85">roles</span></p>
-              </Link>
-              <Link to="/resume" className="rounded-xl bg-white/12 p-3 transition hover:bg-white/20">
-                <p className="text-xs opacity-80">Profile Strength</p>
-                <p className="mt-1 text-2xl font-extrabold">{strength.score}%</p>
+              <Link
+                to="/resume"
+                className="rounded-xl border border-white/12 bg-white/[0.06] px-3.5 py-2.5 transition hover:border-emerald-300/35 hover:bg-white/[0.1]"
+              >
+                <p className="text-[11px] text-emerald-100/75">Profile Strength</p>
+                <p className="mt-0.5 text-xl font-extrabold tabular-nums md:text-2xl">{strength.score}%</p>
               </Link>
             </div>
           </div>
