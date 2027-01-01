@@ -297,6 +297,16 @@
   to { transform: rotate(360deg); }
 }
 
+@keyframes careerup-beam-flow {
+  from { stroke-dashoffset: 180; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes careerup-beam-flow-rev {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 180; }
+}
+
 @keyframes careerup-dialog-spring {
   0% {
     opacity: 0;
@@ -339,6 +349,20 @@
 
   .animate-radar-sweep {
     animation: careerup-radar-sweep 11s linear infinite;
+  }
+
+  .animate-beam-flow {
+    stroke-dasharray: 28 152;
+    animation: careerup-beam-flow 2.4s linear infinite;
+  }
+
+  .animate-beam-flow-rev {
+    stroke-dasharray: 24 156;
+    animation: careerup-beam-flow-rev 2.9s linear infinite;
+  }
+
+  .animate-border-beam {
+    animation: careerup-radar-sweep 6s linear infinite;
   }
 
   .xp-pill-shimmer {

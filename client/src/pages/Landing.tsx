@@ -16,6 +16,7 @@ import ScrollShowcase from '@/components/ScrollShowcase';
 import FannedCardArc from '@/components/FannedCardArc';
 import InteractiveEffectsShowcase from '@/components/InteractiveEffectsShowcase';
 import FlashlightOverlay from '@/components/FlashlightOverlay';
+import { AnimatedArchitectureBeams, DecryptedText, LiveBootTerminal } from '@/components/TechEffects';
 import TiltCard from '@/components/TiltCard';
 import { PinnedHorizontalRail, ScrollStoryProgress } from '@/components/PinnedHorizontalRail';
 import { LUXURY_EASE, MagneticButton, MaskReveal, ScrollGradientText, SPRING_SNAPPY } from '@/components/MotionPrimitives';
@@ -263,7 +264,7 @@ export default function Landing() {
               >
                 <span className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1 font-mono text-[10px] tracking-[0.2em] text-emerald-300 uppercase backdrop-blur-xs">
                   <Sparkles className="size-3 text-amber-300" />
-                  STUDENT BUILDER LAUNCHPAD · MERN + 3D
+                  <DecryptedText text="STUDENT BUILDER LAUNCHPAD · MERN + 3D" />
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[10px] text-slate-300">
                   <ShieldCheck className="size-3 text-emerald-400" /> Zero-Trust Secured
@@ -562,37 +563,44 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Engineering Tech Stack & Security Architecture */}
-        <section id="stack" className="grid gap-6 rounded-3xl border bg-card p-6 md:grid-cols-[1.2fr_0.8fr] md:items-center md:p-8">
-          <div className="flex flex-col gap-4">
-            <span className="inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold text-primary uppercase">
-              <Terminal className="size-4" /> Full-Stack MERN · Zero-Trust Security
-            </span>
-            <h2 className="font-editorial text-3xl font-normal tracking-tight md:text-4xl">
-              Engineered like a <span className="italic">real</span> developer platform
-            </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              API keys live strictly on the server, every endpoint enforces IDOR ownership &amp; RBAC checks, uploads verify binary magic bytes, and responses ship with strict Helmet CSP and 2-year HSTS Preload headers.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {STACK.map((tech) => (
-                <Badge key={tech} variant="secondary" className="font-mono text-xs">{tech}</Badge>
-              ))}
+        {/* Engineering Tech Stack, Animated Architecture Beams & Live Boot CLI Terminal */}
+        <section id="stack" className="flex flex-col gap-6 rounded-3xl border bg-card p-6 md:p-8">
+          <div className="grid gap-6 md:grid-cols-[1.2fr_0.8fr] md:items-center">
+            <div className="flex flex-col gap-4">
+              <span className="inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold text-primary uppercase">
+                <Terminal className="size-4" /> <DecryptedText text="FULL-STACK MERN · ZERO-TRUST SECURITY" />
+              </span>
+              <h2 className="font-editorial text-3xl font-normal tracking-tight md:text-4xl">
+                Engineered like a <span className="italic">real</span> developer platform
+              </h2>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                API keys live strictly on the server, every endpoint enforces IDOR ownership &amp; RBAC checks, uploads verify binary magic bytes, and responses ship with strict Helmet CSP and 2-year HSTS Preload headers.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {STACK.map((tech) => (
+                  <Badge key={tech} variant="secondary" className="font-mono text-xs">{tech}</Badge>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-3 rounded-2xl border bg-secondary/50 p-6">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <Building2 className="size-4 text-primary" /> Join {COLLEGES.length} campuses already on CareerUp
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Complete our 4-step student onboarding in under 30 seconds — start logging daily sprints and shipping builds today.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-2">
+                <MagneticButton className="flex-1">
+                  <Button className="w-full rounded-full" asChild><Link to="/signup"><Code2 className="size-4" /> Create Free Account</Link></Button>
+                </MagneticButton>
+                <Button variant="outline" className="rounded-full" asChild><Link to="/login">Sign In</Link></Button>
+              </div>
             </div>
           </div>
-          <div className="flex flex-col gap-3 rounded-2xl border bg-secondary/50 p-6">
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <Building2 className="size-4 text-primary" /> Join {COLLEGES.length} campuses already on CareerUp
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Complete our 4-step student onboarding in under 30 seconds — start logging daily sprints and shipping builds today.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              <MagneticButton className="flex-1">
-                <Button className="w-full rounded-full" asChild><Link to="/signup"><Code2 className="size-4" /> Create Free Account</Link></Button>
-              </MagneticButton>
-              <Button variant="outline" className="rounded-full" asChild><Link to="/login">Sign In</Link></Button>
-            </div>
+
+          <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+            <AnimatedArchitectureBeams />
+            <LiveBootTerminal />
           </div>
         </section>
       </main>
