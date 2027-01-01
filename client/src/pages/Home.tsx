@@ -14,6 +14,7 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CompanyLogo, UserAvatar, UserLink } from '@/components/common';
 import ActivityHeatmap from '@/components/ActivityHeatmap';
+import ReadinessTelemetryHud from '@/components/ReadinessTelemetryHud';
 import { ApplyButton, MatchBadge } from '@/components/listings';
 import { CheckmarkDraw, LUXURY_EASE } from '@/components/MotionPrimitives';
 import { useToast } from '@/components/ui/toaster';
@@ -23,7 +24,6 @@ import { useStore } from '@/store';
 import { cn } from '@/lib/utils';
 import type { SprintFocus } from '@/data/types';
 
-const CyberMeshCanvas = lazy(() => import('@/components/three/CyberMeshCanvas'));
 const AnalyticsCharts = lazy(() => import('@/components/AnalyticsCharts'));
 
 const SPRINT_FOCUSES: SprintFocus[] = ['Project Build', 'DSA Practice', 'Roadmap & Course', 'Applications', 'Mock Prep'];
@@ -36,7 +36,7 @@ const dayIsoOffset = (daysAgo: number) => {
 
 export default function Home() {
   const {
-    me, state, accent, allJobs, myApplications, userPoints, userStreak, userById, updateProfile,
+    me, state, allJobs, myApplications, userPoints, userStreak, userById, updateProfile,
     logSprint, toggleLaunchUpvote,
   } = useStore();
   const toast = useToast();
@@ -72,17 +72,23 @@ export default function Home() {
     return Math.max(1, peers.findIndex((p) => p.id === me.id) + 1);
   }, [me, state.users, state.launches, state.sprints, state.projects, state.roadmapProgress, state.quizResults, state.mockSessions, state.playbooks]);
 
-  const mySprintDays = useMemo(
-    () => new Set(state.sprints.filter((sp) => sp.userId === me?.id).map((sp) => sp.day)),
-    [state.sprints, me?.id],
-  );
+  const mySprintMinutesByDay = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const sp of state.sprints) {
+      if (sp.userId === me?.id) {
+        map.set(sp.day, (map.get(sp.day) ?? 0) + (sp.minutes || 30));
+      }
+    }
+    return map;
+  }, [state.sprints, me?.id]);
   const last7Days = useMemo(
     () => Array.from({ length: 7 }, (_, i) => {
       const iso = dayIsoOffset(6 - i);
       const label = new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short' });
-      return { iso, label, done: mySprintDays.has(iso), isToday: iso === today };
+      const mins = mySprintMinutesByDay.get(iso) ?? 0;
+      return { iso, label, done: mins > 0, isToday: iso === today, minutes: mins };
     }),
-    [mySprintDays, today],
+    [mySprintMinutesByDay, today],
   );
 
   const livePulse = state.sprints.filter((sp) => sp.userId !== me?.id).slice(0, 4);
@@ -129,9 +135,9 @@ export default function Home() {
 
   return (
     <>
-      {/* Hero Command Center with live Three.js WebGL Telemetry Core */}
+      {/* Hero Command Center with Live Readiness Telemetry HUD */}
       <section className="careerup-hero relative overflow-hidden rounded-2xl p-6 text-primary-foreground shadow-sm md:p-8">
-        <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_290px] lg:items-center">
+        <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_310px] lg:items-center">
           <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex flex-col gap-2">
@@ -206,24 +212,18 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Interactive Three.js 3D Telemetry Core */}
-          <Link
-            to="/skill-gap"
-            className="tech-grid-bg group relative flex h-56 flex-col overflow-hidden rounded-2xl border border-white/20 bg-slate-950/60 backdrop-blur-xs transition hover:border-white/40 lg:h-72"
-            aria-label="Open 3D Skill Gap Topology"
-          >
-            <div className="pointer-events-none absolute top-2.5 right-3 left-3 z-10 flex items-center justify-between font-mono text-[10px] tracking-wider text-emerald-200 uppercase">
-              <span className="inline-flex items-center gap-1.5"><span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> 3D TELEMETRY</span>
-              <span>{me?.skills.length ?? 0} NODES</span>
-            </div>
-            <Suspense fallback={<div className="h-full w-full" />}>
-              <CyberMeshCanvas variant="hero" accent={accent} nodeCount={me?.skills.length ?? 6} readiness={gap.match} />
-            </Suspense>
-            <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 z-10 flex items-center justify-between font-mono text-[10px] text-white/80">
-              <span>THREE.JS ENGINE</span>
-              <span className="group-hover:underline">3D Skill Graph →</span>
-            </div>
-          </Link>
+          {/* Live Readiness Telemetry HUD */}
+          <ReadinessTelemetryHud
+            readinessPct={gap.match}
+            profileStrengthPct={strength.score}
+            matchedCount={gap.matched.length}
+            missingCount={gap.missing.length}
+            nextSkill={gap.missing[0]}
+            level={lvl.level}
+            campusRank={campusRank}
+            checkedInToday={Boolean(existingToday)}
+            last7Days={last7Days}
+          />
         </div>
       </section>
 
