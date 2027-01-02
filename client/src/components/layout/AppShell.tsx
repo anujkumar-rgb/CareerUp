@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { UserAvatar } from '@/components/common';
 import AgentChat from '@/components/AgentChat';
 import CommandPalette from '@/components/CommandPalette';
+import { openCookieSettings } from '@/components/CookieConsent';
 import { LUXURY_EASE, MagneticButton, SPRING_SNAPPY } from '@/components/MotionPrimitives';
 import { careerLevel } from '@/lib/rules';
 import { useStore } from '@/store';
@@ -96,6 +97,14 @@ function NavItems({ onNavigate, layoutPrefix = 'desktop' }: { onNavigate?: () =>
         <Progress value={lvl.progress} className="h-1.5" aria-label="Builder level progress" />
         <span className="text-[11px] text-muted-foreground">Ship a build (+12 XP) →</span>
       </NavLink>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-[11px] text-muted-foreground">
+        <Link to="/privacy" onClick={onNavigate} className="hover:text-foreground">Privacy</Link>
+        <Link to="/terms" onClick={onNavigate} className="hover:text-foreground">Terms</Link>
+        <Link to="/cookies" onClick={onNavigate} className="hover:text-foreground">Cookies</Link>
+        <button type="button" onClick={() => { onNavigate?.(); openCookieSettings(); }} className="cursor-pointer hover:text-foreground">
+          Cookie Settings
+        </button>
+      </div>
       <span className="sr-only">{state.theme}</span>
     </nav>
   );

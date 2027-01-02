@@ -16,6 +16,7 @@ import ScrollShowcase from '@/components/ScrollShowcase';
 import FannedCardArc from '@/components/FannedCardArc';
 import InteractiveEffectsShowcase from '@/components/InteractiveEffectsShowcase';
 import FlashlightOverlay from '@/components/FlashlightOverlay';
+import { openCookieSettings } from '@/components/CookieConsent';
 import { AnimatedArchitectureBeams, DecryptedText, LiveBootTerminal } from '@/components/TechEffects';
 import TiltCard from '@/components/TiltCard';
 import { PinnedHorizontalRail, ScrollStoryProgress } from '@/components/PinnedHorizontalRail';
@@ -608,8 +609,15 @@ export default function Landing() {
       <footer className="border-t bg-card/60 py-6">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 text-xs text-muted-foreground md:px-6">
           <span className="flex items-center gap-2 font-semibold text-foreground"><BarChart3 className="size-4 text-primary" /> CareerUp Launchpad · MERN Stack</span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <Link to="/welcome" className="hover:text-foreground">Home</Link>
+            <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link to="/terms" className="hover:text-foreground">Terms</Link>
+            <Link to="/cookies" className="hover:text-foreground">Cookies</Link>
+            <Link to="/refund" className="hover:text-foreground">Refunds</Link>
+            <button type="button" onClick={openCookieSettings} className="cursor-pointer hover:text-foreground">
+              Cookie Settings
+            </button>
             <Link to="/signup" className="hover:text-foreground">Sign Up</Link>
             <Link to="/login" className="hover:text-foreground">Log In</Link>
           </div>

@@ -6,6 +6,7 @@ import { ToastProvider, useToast } from '@/components/ui/toaster';
 import { AppShell } from '@/components/layout/AppShell';
 import { JobCardSkeleton, ProfileHeaderSkeleton } from '@/components/ui/skeleton';
 import WaterDropOverlay from '@/components/WaterDropOverlay';
+import CookieConsent from '@/components/CookieConsent';
 import { RouteCurtain } from '@/components/MotionPrimitives';
 import { fireConfettiBurst } from '@/lib/confetti';
 import Auth from '@/pages/Auth';
@@ -49,6 +50,7 @@ const Interview = lazy(() => import('@/pages/Interview'));
 const Calendar = lazy(() => import('@/pages/Calendar'));
 const Referrals = lazy(() => import('@/pages/Referrals'));
 const Settings = lazy(() => import('@/pages/Settings'));
+const LegalPolicies = lazy(() => import('@/pages/LegalPolicies'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 
 function RequireAuth() {
@@ -140,11 +142,17 @@ export default function App() {
         <ApiErrorToasts />
         <WaterDropOverlay />
         <BrowserRouter>
+          <CookieConsent />
           <RouteTransitionLayer />
           <Suspense fallback={<div className="p-6"><Loading /></div>}>
             <Routes>
               <Route path="/welcome" element={<Landing />} />
               <Route path="/home" element={<Landing />} />
+              <Route path="/legal" element={<LegalPolicies />} />
+              <Route path="/privacy" element={<LegalPolicies />} />
+              <Route path="/terms" element={<LegalPolicies />} />
+              <Route path="/cookies" element={<LegalPolicies />} />
+              <Route path="/refund" element={<LegalPolicies />} />
               <Route path="/verify/:id" element={<VerifyCertificate />} />
               <Route path="/login" element={<Auth />} />
               <Route path="/auth" element={<Navigate to="/login" replace />} />
