@@ -19,6 +19,7 @@ import { Companies, CompanyDetails } from '@/pages/Companies';
 const Hackathons = lazy(() => import('@/pages/Hackathons'));
 const Launchpad = lazy(() => import('@/pages/Launchpad'));
 const Agent = lazy(() => import('@/pages/Agent'));
+const CareerToolkit = lazy(() => import('@/pages/CareerToolkit'));
 const Certificates = lazy(() => import('@/pages/Certificates'));
 const VerifyCertificate = lazy(() => import('@/pages/VerifyCertificate'));
 const Security = lazy(() => import('@/pages/Security'));
@@ -154,6 +155,7 @@ export default function App() {
               </Route>
               <Route element={<RequireAuth />}>
                 <Route path="agent" element={<Agent />} />
+                <Route path="toolkit" element={<CareerToolkit />} />
                 <Route path="certificates" element={<Certificates />} />
                 <Route path="security" element={<Security />} />
                 <Route path="system-design" element={<SystemDesign />} />

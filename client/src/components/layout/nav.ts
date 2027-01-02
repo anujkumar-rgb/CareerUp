@@ -1,12 +1,13 @@
 import {
   Briefcase, GraduationCap, Trophy, BookOpen, Users, CalendarDays, MessageSquare, Bell, Network,
   ListChecks, Target, Route, KanbanSquare, FileText, UserCheck, Handshake, Building2, Brain, Settings,
-  Crown, Compass, CalendarClock, Mic, Send, LayoutDashboard, Rocket, Swords, BookMarked, Bot, Award, ShieldCheck, Layers,
+  Crown, Compass, CalendarClock, Mic, Send, LayoutDashboard, Rocket, Swords, BookMarked, Bot, Award, ShieldCheck, Layers, Wrench,
 } from 'lucide-react';
 
 export const LAUNCHPAD_NAV = [
   { to: '/', label: 'Command Center', icon: LayoutDashboard },
   { to: '/agent', label: 'CareerPilot AI', icon: Bot },
+  { to: '/toolkit', label: 'Career Toolkit', icon: Wrench },
   { to: '/system-design', label: 'System Design', icon: Layers },
   { to: '/certificates', label: 'Certificates & QR', icon: Award },
   { to: '/security', label: 'Security Shield', icon: ShieldCheck },
